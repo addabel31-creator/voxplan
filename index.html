@@ -173,6 +173,9 @@
     border-radius: 999px; padding: 1px 6px; min-width: 18px; text-align: center;
   }
   .bdg:empty { display: none; }
+  .msg { background: #fff7d6; color: #6b4e00; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+  .msg[hidden] { display: none; }
+  .chips .chip { font-size: 14px; padding: 8px 12px; }
 </style>
 </head>
 <body>
@@ -225,6 +228,7 @@
 <!-- AGENDA : calendrier + liste dans l'ordre -->
 <section id="v-agenda" class="view">
   <h2>Agenda</h2>
+  <p id="agendaMsg" class="msg" hidden></p>
   <div class="form">
     <label>Quel jour ?<input id="evD" class="in" type="date"></label>
     <label>Quelle heure ? <span style="font-weight:400;color:var(--muted)">(facultatif)</span><input id="evH" class="in" type="time"></label>
@@ -374,6 +378,12 @@ function parseWhen(p) {
     const y = m[3] ? +m[3] : now.getFullYear();
     const d = new Date(y, MOIS.indexOf(m[2]), +m[1], 12);
     if (!m[3] && d < today0) d.setFullYear(y + 1);
+    date = iso(d);
+  } else if ((m = t.match(/\ble (\d{1,2})(?:er)?\b(?!\s*(?:h|:))/))) {
+    // « le 21 » ou « le 21 de ce mois » : sans mois, c'est le prochain 21 (ou le 21 de ce mois si tu le dis)
+    const day = +m[1];
+    let d = new Date(now.getFullYear(), now.getMonth(), day, 12);
+    if (!/ce mois|ce mois-ci/.test(t) && d < today0) d = new Date(now.getFullYear(), now.getMonth() + 1, day, 12);
     date = iso(d);
   } else if (/aujourd.?hui|tout a l.?heure|ce soir|ce matin|cet apres-midi/.test(t)) {
     date = todayISO();
@@ -556,8 +566,10 @@ function addEvent() {
   const t = document.getElementById('evT').value.trim();
   if (!t) { document.getElementById('evT').focus(); return; }
   S.agenda.push({ id: uid(), date: d, time: h, title: t, done: false });
+  if (pendingInbox) { S.inbox = S.inbox.filter(x => x.id !== pendingInbox); pendingInbox = null; }
   document.getElementById('evT').value = '';
   document.getElementById('evH').value = '';
+  setAgendaMsg('');
   save(); renderAgenda();
 }
 function isPast(e) {
@@ -705,12 +717,28 @@ function route(text, dest) {
   else if (dest === 'list') S.list.push({ id: uid(), text: text, done: false });
   else if (dest === 'tree') S.tree.push({ id: uid(), text: text, children: [] });
 }
+let pendingInbox = null;
 function moveInbox(id, dest) {
   const it = S.inbox.find(x => x.id === id);
   if (!it) return;
+  if (dest === 'agenda') {
+    // On ouvre l'agenda avec le texte déjà écrit : tu choisis le jour et l'heure, puis tu enregistres
+    pendingInbox = id;
+    document.getElementById('evT').value = it.text;
+    document.getElementById('evD').value = todayISO();
+    show('agenda');
+    document.getElementById('evD').focus();
+    setAgendaMsg('Choisis le jour (et l’heure si tu veux), puis touche « Enregistrer le rendez-vous ».');
+    return;
+  }
   S.inbox = S.inbox.filter(x => x.id !== id);
   route(it.text, dest);
   save(); renderAll();
+}
+function setAgendaMsg(msg) {
+  const m = document.getElementById('agendaMsg');
+  m.textContent = msg;
+  m.hidden = !msg;
 }
 function renderInbox() {
   const el = document.getElementById('inboxList');
