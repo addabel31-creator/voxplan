@@ -143,6 +143,9 @@
   .btn-install.show { display: inline-block; }
   .back { font-size: 16px; padding: 10px 16px; }
   .back[hidden] { display: none; }
+  .form { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fafbfd; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; }
+  .btn.big { padding: 14px; font-size: 17px; }
 
   /* Accueil : 6 grosses tuiles */
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -173,28 +176,28 @@
 <!-- MENU : 6 grosses icônes -->
 <section id="v-menu" class="view on">
   <div class="tiles">
-    <button class="tile" style="--bg:#fff3a3;--fg:#5c4a00" onclick="show('notes')">
+    <button class="tile" style="--bg:#fff3a3;--fg:#5c4a00;order:3" onclick="show('notes')">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 10h44v34L40 54H10z"/><path d="M40 54V44h14"/><path d="M18 24h28M18 32h16"/></svg>
       <span class="tlab">Post-it</span>
     </button>
-    <button class="tile" style="--bg:#dbe8ff;--fg:#1e3f8a" onclick="show('agenda')">
+    <button class="tile" style="--bg:#dbe8ff;--fg:#1e3f8a;order:2" onclick="show('agenda')">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12M20 34h8M36 34h8M20 44h8"/></svg>
       <span class="tlab">Agenda</span>
     </button>
-    <button class="tile" style="--bg:#d4f5dc;--fg:#1d5c35" onclick="show('list')">
+    <button class="tile" style="--bg:#d4f5dc;--fg:#1d5c35;order:4" onclick="show('list')">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="16" rx="4"/><path d="M12 18l4 4 6-7"/><rect x="8" y="38" width="16" height="16" rx="4"/><path d="M30 18h26M30 46h26"/></svg>
       <span class="tlab">Liste</span>
     </button>
-    <button class="tile" style="--bg:#e9ddff;--fg:#4b2a8f" onclick="show('tree')">
+    <button class="tile" style="--bg:#e9ddff;--fg:#4b2a8f;order:5" onclick="show('tree')">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="12" r="7"/><circle cx="14" cy="52" r="7"/><circle cx="50" cy="52" r="7"/><path d="M32 19v9M32 28H14v17M32 28h18v17"/></svg>
       <span class="tlab">Arbre d’idées</span>
     </button>
-    <button class="tile" style="--bg:#ffe3cc;--fg:#7a3a0c" onclick="show('inbox')">
+    <button class="tile" style="--bg:#ffe3cc;--fg:#7a3a0c;order:6" onclick="show('inbox')">
       <span id="badgeInbox" class="bdg"></span>
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36l7-22h34l7 22v16H8z"/><path d="M8 36h14l4 6h12l4-6h14"/><path d="M32 8v18M25 19l7 7 7-7"/></svg>
       <span class="tlab">À trier</span>
     </button>
-    <button class="tile" style="--bg:#3b6fd8;--fg:#ffffff" onclick="show('home')">
+    <button class="tile" style="--bg:#3b6fd8;--fg:#ffffff;order:1" onclick="show('home')">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="8" width="16" height="30" rx="8"/><path d="M16 30a16 16 0 0 0 32 0M32 46v10M22 56h20"/></svg>
       <span class="tlab">Accueil</span>
     </button>
@@ -229,10 +232,10 @@
 <!-- AGENDA -->
 <section id="v-agenda" class="view">
   <h2>Agenda</h2>
-  <div class="bar">
-    <input id="evH" class="in" type="time" style="flex:0 0 118px">
-    <input id="evT" class="in hand" type="text" placeholder="Rendez-vous ou rappel…" onkeydown="if(event.key==='Enter')addEvent()">
-    <button class="btn" onclick="addEvent()">+ Ajouter</button>
+  <div class="form">
+    <label>Quelle heure ?<input id="evH" class="in" type="time"></label>
+    <label>Quoi ?<input id="evT" class="in hand" type="text" placeholder="Ex. : récupérer mamie" onkeydown="if(event.key==='Enter')addEvent()"></label>
+    <button class="btn big" onclick="addEvent()">Enregistrer le rendez-vous</button>
   </div>
   <div id="agendaList"></div>
 </section>
@@ -441,7 +444,7 @@ function renderAgenda() {
   const items = [...S.agenda].sort((a, b) => (a.hour || '99:99').localeCompare(b.hour || '99:99'));
   el.innerHTML = items.length
     ? items.map(e => '<div class="row"><b class="hour">' + esc(e.hour || '—') + '</b><span class="grow hand">' + esc(e.title) + '</span><button class="x" onclick="delItem(\'agenda\',\'' + e.id + '\')">✕</button></div>').join('')
-    : '<p class="empty">Aucun rendez-vous. Ajoute-en un ci-dessus.</p>';
+    : '<p class="empty">Aucun rendez-vous pour l’instant. Remplis les deux cases ci-dessus, puis touche « Enregistrer le rendez-vous ».</p>';
 }
 
 /* ============ LISTES ============ */
