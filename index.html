@@ -851,6 +851,10 @@ function selectTree(id) {
   if (treeDrag) return;
   selTree = id;
   renderTree();
+  const p = document.querySelector('#treeList .tedit');
+  if (p && p.scrollIntoView) p.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const i = document.getElementById('treeEditIn');
+  if (i) i.setAttribute('aria-label', 'Texte de l’idée');
 }
 function commitTreeInput() {
   const i = document.getElementById('treeEditIn');
@@ -932,8 +936,8 @@ function renderTree() {
   ).join('');
   el.innerHTML = bar +
     '<p class="tbar-hint">Touche une idée pour la modifier. Glisse pour te déplacer ; ＋ / − ou pincer pour zoomer.</p>' +
-    '<div class="tview" id="tview"><div class="tstage" id="tstage" style="width:' + W + 'px;height:' + H + 'px">' + svg + html + '</div></div>' +
-    treeEditHTML();
+    treeEditHTML() +
+    '<div class="tview" id="tview"><div class="tstage" id="tstage" style="width:' + W + 'px;height:' + H + 'px">' + svg + html + '</div></div>';
   bindTreeView();
   if (!treeZ) treeFit(); else applyTreeView();
 }
