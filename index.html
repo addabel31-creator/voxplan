@@ -469,44 +469,50 @@ function capture(raw) {
   // 2) Un mot de destination au début (« liste : », « arbre : », « post-it : », « agenda : », « à trier : »)
   //    s'applique à toute la phrase, y compris après les virgules.
   // 3) Sans mot de destination : date ou heure → agenda, « acheter / je dois… » → liste, sinon → à trier.
-  const PREFIX = /^\s*(agenda|liste|post-?it|arbre|à trier|a trier)\s*[:\-–]\s*/i;
+  // Le mot peut être suivi d'un deux-points ou simplement d'un espace (la dictée ne met pas de ponctuation).
+  // Il reste actif sur les phrases suivantes (« puis… ») jusqu'au prochain mot de destination.
+  const PREFIX = /^\s*(agenda|liste|post-?it|arbre|à trier|a trier)\b[\s:,\-–]*/i;
   const items = [];
+  let carry = null;
   txt.split(/\b(?:puis|ensuite|et surtout|et)\b/i).map(s => s.trim()).filter(Boolean).forEach(s => {
     const pre = s.match(PREFIX);
-    const forced = pre ? destOf(pre[1]) : null;
+    if (pre) carry = destOf(pre[1]);
     s.replace(PREFIX, '').split(',').map(x => x.trim()).filter(Boolean).forEach(p => {
-      items.push({ p, forced: forced || destOf(p) });
+      items.push({ p, own: destOf(p), carry });
     });
   });
   const parts = items;
   const lines = [];
-  items.forEach(({ p, forced }) => {
+  items.forEach(({ p, own, carry: active }) => {
     const cleaned = cleanLabel(p);
     const label = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
     const when = parseWhen(p);
-    let dest = forced;
-    if (!dest) {
-      if (when.date || when.time) dest = 'agenda';
-      else if (/\b(acheter|courses|faut|je dois|je veux)\b/i.test(p)) dest = 'list';
-      else dest = 'inbox';
-    }
-    if (dest === 'agenda') {
-      const ev = { id: uid(), date: when.date || todayISO(), time: when.time, title: label, done: false };
-      S.agenda.push(ev);
-      lines.push('📅 <b>' + esc(whenLabel(ev)) + '</b> — ' + esc(label));
-    } else if (dest === 'notes') {
-      S.notes.push(newNote(label));
-      lines.push('📌 Post-it — ' + esc(label));
-    } else if (dest === 'list') {
-      S.list.push({ id: uid(), text: label, done: false });
-      lines.push('☑️ Liste — ' + esc(label));
-    } else if (dest === 'tree') {
-      S.tree.push({ id: uid(), text: label, children: [] });
-      lines.push('🌳 Arbre — ' + esc(label));
-    } else {
-      S.inbox.push({ id: uid(), text: label });
-      lines.push('📥 À trier — ' + esc(label));
-    }
+    const hasWhen = !!(when.date || when.time);
+    let dests;
+    if (own === 'list' && hasWhen) dests = ['agenda', 'list'];          // « ce soir au resto, aussi sur la liste »
+    else if (own) dests = [own];                                         // mot de destination dans la phrase
+    else if (hasWhen) dests = active === 'list' ? ['agenda', 'list'] : ['agenda'];
+    else if (active) dests = [active];                                   // liste active depuis « liste … puis … »
+    else dests = [/\b(acheter|courses|faut|je dois|je veux)\b/i.test(p) ? 'list' : 'inbox'];
+    dests.forEach(dest => {
+      if (dest === 'agenda') {
+        const ev = { id: uid(), date: when.date || todayISO(), time: when.time, title: label, done: false };
+        S.agenda.push(ev);
+        lines.push('📅 <b>' + esc(whenLabel(ev)) + '</b> — ' + esc(label));
+      } else if (dest === 'notes') {
+        S.notes.push(newNote(label));
+        lines.push('📌 Post-it — ' + esc(label));
+      } else if (dest === 'list') {
+        S.list.push({ id: uid(), text: label, done: false });
+        lines.push('☑️ Liste — ' + esc(label));
+      } else if (dest === 'tree') {
+        S.tree.push({ id: uid(), text: label, children: [] });
+        lines.push('🌳 Arbre — ' + esc(label));
+      } else {
+        S.inbox.push({ id: uid(), text: label });
+        lines.push('📥 À trier — ' + esc(label));
+      }
+    });
   });
   save();
   document.getElementById('quickIn').value = '';
