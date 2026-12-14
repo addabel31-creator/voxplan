@@ -149,7 +149,25 @@
   .tbtns { display: flex; gap: 6px; flex: 0 0 auto; }
   .tbtns button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
   .tbtns button:hover { background: var(--blue-soft); }
-  .tkids { margin-left: 20px; padding-left: 14px; border-left: 2px solid #cfd9ea; }
+  .tkids { position: relative; margin-left: 22px; padding-left: 18px; border-left: 2px solid #cfd9ea; }
+  .tcard { position: relative; }
+  .tkids > .tnode > .tcard::before { content: ""; position: absolute; left: -18px; top: 50%; width: 16px; height: 2px; background: #cfd9ea; }
+  .tbar2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+  .tbar2 span { flex: 1; min-width: 160px; }
+  .tmapwrap { overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: #fbfcff; padding: 12px; }
+  .tmap { position: relative; }
+  .tlines { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .tlines path { fill: none; stroke: #aab9d6; stroke-width: 2.5; }
+  .tbox {
+    position: absolute; width: 170px; min-height: 48px; background: #fff; border: 2px solid #b9c9e8;
+    border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .tbox .tt { flex: 1; min-width: 0; outline: none; word-break: break-word; font-size: 1.15em; }
+  .tbox.d0 { background: var(--blue); border-color: var(--blue); }
+  .tbox.d0 .tt { color: #fff; font-weight: 700; }
+  .tbox.d1 { background: #eef4ff; }
+  .tbox.sel { box-shadow: 0 0 0 4px #ffd66b; }
 
   /* À trier */
   .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
@@ -455,6 +473,48 @@ function destOf(s) {
   if (/\b(liste|courses)\b/.test(t)) return 'list';
   return null;
 }
+// Arbre : « arbre vacances, Portugal, Maldives » → racine « vacances » avec deux branches.
+// « sous Portugal avec les enfants » → branche placée sous « Portugal ».
+let treeTarget = null;
+function allNodes(list, out) {
+  out = out || [];
+  list.forEach(n => { out.push(n); allNodes(n.children, out); });
+  return out;
+}
+function findSubNode(rest) {
+  const m = rest.match(/^\s*sous\s+/i);
+  if (!m) return null;
+  const after = rest.slice(m[0].length);
+  const low = after.toLowerCase();
+  let best = null;
+  allNodes(S.tree).forEach(n => {
+    const name = n.text.toLowerCase();
+    if (low.startsWith(name) && (low.length === name.length || /[\s,]/.test(low.charAt(name.length)))) {
+      if (!best || name.length > best.node.text.length) {
+        best = { node: n, rest: after.slice(name.length).replace(/^[\s,]+/, '') };
+      }
+    }
+  });
+  return best;
+}
+function addTreeNode(label, opt) {
+  if (opt.start) {
+    let root = S.tree.find(n => n.text.toLowerCase() === label.toLowerCase());
+    if (!root) { root = { id: uid(), text: label, children: [] }; S.tree.push(root); }
+    treeTarget = root;
+    return root;
+  }
+  if (opt.sub) treeTarget = opt.sub;
+  if (!treeTarget) {
+    treeTarget = { id: uid(), text: label, children: [] };
+    S.tree.push(treeTarget);
+    return treeTarget;
+  }
+  const child = { id: uid(), text: label, children: [] };
+  treeTarget.children.push(child);
+  return child;
+}
+
 // Enlève « dans la liste », « sur l'arbre », « au post-it »… du texte gardé
 function cleanLabel(p) {
   const c = p.replace(/\b(dans|sur|au|à)\s+(la\s+|le\s+|l['’]\s*|un\s+|une\s+)?(liste|arbre|agenda|calendrier|post-?it|pense-bête|à trier|a trier)\b\s*/gi, '')
@@ -474,16 +534,24 @@ function capture(raw) {
   const PREFIX = /^\s*(agenda|liste|post-?it|arbre|à trier|a trier)\b[\s:,\-–]*/i;
   const items = [];
   let carry = null;
+  treeTarget = null;
   txt.split(/\b(?:puis|ensuite|et surtout|et)\b/i).map(s => s.trim()).filter(Boolean).forEach(s => {
     const pre = s.match(PREFIX);
     if (pre) carry = destOf(pre[1]);
-    s.replace(PREFIX, '').split(',').map(x => x.trim()).filter(Boolean).forEach(p => {
-      items.push({ p, own: destOf(p), carry });
+    let rest = s.replace(PREFIX, '');
+    const sub = findSubNode(rest);            // « sous Portugal … » : branche placée sous Portugal
+    if (sub) { rest = sub.rest; carry = 'tree'; }   // les phrases suivantes restent dans l'arbre
+    const startRoot = !!pre && carry === 'tree';   // « arbre vacances » : vacances devient la racine
+    const pieces = rest.split(',').map(x => x.trim()).filter(Boolean);
+    if (!pieces.length && sub) pieces.push('');
+    pieces.forEach((p, i) => {
+      items.push({ p, own: sub ? 'tree' : destOf(p), carry, start: startRoot && i === 0, sub: sub ? sub.node : null });
     });
   });
   const parts = items;
   const lines = [];
-  items.forEach(({ p, own, carry: active }) => {
+  items.forEach(({ p, own, carry: active, start, sub }) => {
+    if (!p) { if (sub) treeTarget = sub; return; }
     const cleaned = cleanLabel(p);
     const label = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
     const when = parseWhen(p);
@@ -506,7 +574,7 @@ function capture(raw) {
         S.list.push({ id: uid(), text: label, done: false });
         lines.push('☑️ Liste — ' + esc(label));
       } else if (dest === 'tree') {
-        S.tree.push({ id: uid(), text: label, children: [] });
+        addTreeNode(label, { start, sub });
         lines.push('🌳 Arbre — ' + esc(label));
       } else {
         S.inbox.push({ id: uid(), text: label });
@@ -765,19 +833,65 @@ function focusNode(id) {
   const sel = window.getSelection(), range = document.createRange();
   range.selectNodeContents(t); sel.removeAllRanges(); sel.addRange(range);
 }
-function treeHTML(list) {
-  return list.map(n =>
-    '<div class="tnode"><div class="tcard" data-nid="' + n.id + '">' +
-      '<span class="tt hand" contenteditable="true" onblur="editNode(\'' + n.id + '\', this.textContent)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' + esc(n.text) + '</span>' +
-      '<span class="tbtns"><button onclick="addChild(\'' + n.id + '\')">+ sous-idée</button><button class="x" onclick="delNode(\'' + n.id + '\')">✕</button></span>' +
-    '</div>' +
-    (n.children.length ? '<div class="tkids">' + treeHTML(n.children) + '</div>' : '') +
-    '</div>'
-  ).join('');
+// Carte : la racine à gauche, les branches vers la droite, reliées par des traits.
+let selTree = null;
+function selectTree(id, el) {
+  selTree = id;
+  document.querySelectorAll('#treeList .tbox').forEach(b => b.classList.toggle('sel', b === el));
+}
+function addChildSel() {
+  if (selTree && findNode(S.tree, selTree)) addChild(selTree);
+  else addRoot2();
+}
+function addRoot2() {
+  const n = { id: uid(), text: 'Nouvelle idée', children: [] };
+  S.tree.push(n);
+  save(); renderTree(); focusNode(n.id);
+}
+function delSel() {
+  if (!selTree) return;
+  delNode(selTree);
+  selTree = null;
 }
 function renderTree() {
   const el = document.getElementById('treeList');
-  el.innerHTML = S.tree.length ? treeHTML(S.tree) : '<p class="empty">Aucune idée pour l’instant. Écris une idée de départ ci-dessus, puis ajoute des sous-idées.</p>';
+  const bar = '<div class="tbar2"><span>Touche une idée pour la choisir.</span>' +
+    '<button class="chip" onclick="addChildSel()">➕ Branche</button>' +
+    '<button class="chip" onclick="delSel()">🗑 Supprimer</button></div>';
+  if (!S.tree.length) {
+    el.innerHTML = bar + '<p class="empty">Aucune idée pour l’instant. Écris une idée de départ ci-dessus, ou dis « arbre vacances, Portugal, Maldives ».</p>';
+    return;
+  }
+  const COLW = 200, BOXW = 170, BOXH = 48, GAP = 18;
+  const boxes = [], edges = [];
+  let leafY = 0;
+  function place(n, depth) {
+    let y;
+    if (!n.children.length) { y = leafY; leafY += BOXH + GAP; }
+    else {
+      const ys = n.children.map(c => { edges.push([n, c]); return place(c, depth + 1); });
+      y = (ys[0] + ys[ys.length - 1]) / 2;
+    }
+    boxes.push({ n, x: depth * COLW + 10, y: y + 10, depth });
+    return y;
+  }
+  S.tree.forEach(r => place(r, 0));
+  const pos = new Map(boxes.map(b => [b.n.id, b]));
+  const W = Math.max(...boxes.map(b => b.x)) + BOXW + 30;
+  const H = leafY + 30;
+  let svg = '<svg class="tlines" width="' + W + '" height="' + H + '">';
+  edges.forEach(([p, c]) => {
+    const a = pos.get(p.id), b = pos.get(c.id);
+    const x1 = a.x + BOXW, y1 = a.y + BOXH / 2, x2 = b.x, y2 = b.y + BOXH / 2;
+    svg += '<path d="M' + x1 + ' ' + y1 + ' C' + (x1 + 50) + ' ' + y1 + ' ' + (x2 - 50) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>';
+  });
+  svg += '</svg>';
+  const html = boxes.map(b =>
+    '<div class="tbox d' + Math.min(b.depth, 2) + (selTree === b.n.id ? ' sel' : '') + '" data-nid="' + b.n.id + '" style="left:' + b.x + 'px;top:' + b.y + 'px" onclick="selectTree(\'' + b.n.id + '\', this)">' +
+      '<span class="tt hand" contenteditable="true" onblur="editNode(\'' + b.n.id + '\', this.textContent)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' + esc(b.n.text) + '</span>' +
+    '</div>'
+  ).join('');
+  el.innerHTML = bar + '<div class="tmapwrap"><div class="tmap" style="width:' + W + 'px;height:' + H + 'px">' + svg + html + '</div></div>';
 }
 
 /* ============ À TRIER ============ */
