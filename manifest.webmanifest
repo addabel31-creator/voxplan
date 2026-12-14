@@ -1,0 +1,14 @@
+{
+  "name": "VOXPLAN",
+  "short_name": "VOXPLAN",
+  "description": "Capture vocale et manuelle, hors ligne, sans IA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#3b6fd8",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

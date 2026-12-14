@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOXPLAN : prototype du mur de liège</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b6fd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood: #c9a06b;
+    --wood-dark: #8a5f35;
+    --cork: #c99a62;
+    --ink: #2b1d10;
+    --paper: #fdf8ec;
+    --f: "Caveat", cursive;
+  }
+  html:has(#hand:not(:checked)) { --f: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .fontbar { text-align: right; margin-bottom: 8px; }
+  .fontbtn { font: inherit; font-size: 13px; border: 1px solid #c9ced8; background: #fff; color: #1d2330; border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #2d3138;
+    font-family: var(--f);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  .frame {
+    width: 100%;
+    max-width: 720px;
+    background: var(--wood);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: inset 0 0 0 3px #b78a52, 0 6px 18px rgba(60,40,20,.25);
+  }
+  .board {
+    background-color: var(--cork);
+    background-image:
+      radial-gradient(circle at 12% 30%, rgba(120,80,40,.35) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 70% 18%, rgba(255,230,190,.45) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 40% 72%, rgba(120,80,40,.3) 0 2px, transparent 2.5px),
+      radial-gradient(circle at 88% 80%, rgba(255,230,190,.4) 0 1.4px, transparent 2px),
+      radial-gradient(circle at 25% 90%, rgba(120,80,40,.25) 0 1.2px, transparent 2px);
+    background-size: 46px 46px, 52px 52px, 38px 38px, 61px 61px, 44px 44px;
+    border-radius: 6px;
+    padding: 18px 16px 16px;
+    box-shadow: inset 2px 4px 12px rgba(90,55,20,.35);
+  }
+
+  /* Enseigne en bois */
+  .sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #e2bf8c;
+    border: 2px solid var(--wood-dark);
+    border-radius: 6px;
+    padding: 4px 14px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    box-shadow: 0 2px 0 var(--wood-dark);
+  }
+  .sign-wrap { text-align: center; margin-bottom: 10px; }
+
+  /* Zone micro */
+  .voice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .mic-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+  }
+  .wave { height: 70px; width: 150px; display: flex; align-items: center; gap: 3px; }
+  .wave span {
+    display: block;
+    width: 4px;
+    height: 8px;
+    border-radius: 2px;
+    background: #6ec9e6;
+    transition: height .15s;
+  }
+  .wave.live span { animation: bar 0.9s ease-in-out infinite; }
+  .wave.live span:nth-child(2n) { animation-duration: .6s; }
+  .wave.live span:nth-child(3n) { animation-duration: 1.1s; }
+  @keyframes bar { 0%,100% { height: 8px; } 50% { height: 46px; } }
+
+  .mic {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    border: 0;
+    cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0 20%, #d9dee3 55%, #aeb6bd 100%);
+    box-shadow: 0 0 0 7px #cfd7de, 0 0 0 10px #7fd1ea, 0 8px 16px rgba(0,0,0,.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform .1s;
+  }
+  .mic:active { transform: scale(.97); }
+  .mic.on { box-shadow: 0 0 0 7px #cfd7de, 0 0 0 10px #4fc3e6, 0 0 26px 6px rgba(79,195,230,.6), 0 8px 16px rgba(0,0,0,.3); }
+  .mic svg { width: 44px; height: 44px; }
+
+  .say {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    margin-top: 2px;
+  }
+  .strip {
+    background: var(--paper);
+    padding: 10px 16px;
+    width: min(92%, 460px);
+    min-height: 52px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.15);
+    font-size: 21px;
+    line-height: 1.25;
+    text-align: center;
+    transform: rotate(-.5deg);
+  }
+  .strip.empty { color: #4f3d28; }
+
+  /* Séparateur bois */
+  .shelf {
+    height: 12px;
+    background: var(--wood);
+    border-radius: 3px;
+    box-shadow: 0 2px 0 var(--wood-dark);
+    margin: 4px -16px 16px;
+  }
+
+  /* Mur de post-its */
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 20px 16px;
+    min-height: 160px;
+  }
+  .note {
+    position: relative;
+    padding: 22px 12px 12px;
+    min-height: 110px;
+    box-shadow: 1px 3px 4px rgba(60,40,20,.28);
+    cursor: pointer;
+    font-size: 23px;
+    line-height: 1.12;
+    animation: drop .35s ease-out;
+  }
+  .note .pin {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: 0 2px 2px rgba(0,0,0,.35);
+  }
+  .note .ico { width: 30px; height: 30px; margin-bottom: 4px; display: block; }
+  .note .tag {
+    display: inline-block;
+    font-size: 16px;
+    background: rgba(255,255,255,.55);
+    border-radius: 4px;
+    padding: 0 6px;
+    margin-bottom: 4px;
+  }
+  .note.gone { opacity: 0; transform: translateY(10px) rotate(8deg) scale(.96); transition: all .35s ease-in; }
+  @keyframes drop {
+    from { transform: translateY(-14px) rotate(-6deg); opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Ligne du bas : agenda et panier */
+  .bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 22px;
+    align-items: end;
+  }
+  .agenda {
+    background: #fbfbf5;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 27px, #b9d3e6 27px 28px);
+    padding: 26px 16px 12px;
+    min-height: 150px;
+    box-shadow: 1px 3px 5px rgba(60,40,20,.3);
+    position: relative;
+  }
+  .agenda h3 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    font-weight: 700;
+    position: relative;
+  }
+  .agenda .line { font-size: 22px; height: 28px; line-height: 28px; }
+  .agenda .pin {
+    position: absolute;
+    top: -6px;
+    width: 14px; height: 14px; border-radius: 50%;
+    box-shadow: 0 2px 2px rgba(0,0,0,.35);
+  }
+
+  .trier { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .trier .label {
+    background: #e2bf8c;
+    border: 2px solid var(--wood-dark);
+    border-radius: 6px;
+    padding: 2px 12px;
+    font-size: 22px;
+    font-weight: 700;
+    box-shadow: 0 2px 0 var(--wood-dark);
+  }
+  .basket {
+    width: 100%;
+    min-height: 120px;
+    background: #c08a4f;
+    border-radius: 6px 6px 14px 14px;
+    background-image: repeating-linear-gradient(90deg, rgba(90,50,15,.35) 0 2px, transparent 2px 14px), repeating-linear-gradient(0deg, rgba(90,50,15,.3) 0 2px, transparent 2px 14px);
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-content: flex-start;
+    box-shadow: inset 0 -10px 16px rgba(60,30,10,.35);
+  }
+  .scrap {
+    background: var(--paper);
+    padding: 4px 8px;
+    font-size: 18px;
+    line-height: 1.1;
+    cursor: pointer;
+    transform: rotate(var(--r, 0deg));
+    box-shadow: 1px 2px 3px rgba(0,0,0,.25);
+  }
+  .empty-basket { font-size: 20px; color: #2b1d10; padding: 6px; width: 100%; text-align: center; }
+
+  /* Barre du bas en bois */
+  .toolbar {
+    margin-top: 18px;
+    background: var(--wood-dark);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar button, .add button {
+    font-family: "Caveat", cursive;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink);
+    background: #e7cc9e;
+    border: 2px solid #5b3a1c;
+    border-radius: 6px;
+    padding: 4px 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #5b3a1c;
+  }
+  .toolbar button:active, .add button:active { transform: translateY(2px); box-shadow: none; }
+  .add { display: none; margin-top: 12px; gap: 8px; display: none; align-items: center; }
+  .add.open { display: flex; }
+  .add input {
+    flex: 1;
+    font-family: "Caveat", cursive;
+    font-size: 22px;
+    padding: 6px 10px;
+    border: 2px solid #5b3a1c;
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .hint { text-align: center; font-size: 19px; color: #2b1d10; margin-top: 10px; }
+  .hint b { font-weight: 700; }
+
+  @media (max-width: 520px) {
+    .bottom { grid-template-columns: 1fr; }
+    .trier { align-items: stretch; }
+    .trier .label { align-self: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="fontbar"><label class="fontbtn"><input type="checkbox" id="hand" checked> Écriture manuscrite</label></div>
+  <div class="board" id="board">
+
+    <div class="sign-wrap"><span class="sign">VOXPLAN <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><rect x="5" y="1" width="8" height="12" rx="4" fill="#5b3a1c"/><path d="M2 9a7 7 0 0 0 14 0M9 16v3M5 19h8" stroke="#5b3a1c" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span></div>
+
+    <div class="voice">
+      <div class="mic-row">
+        <div class="wave" id="wave" aria-hidden="true"></div>
+        <button class="mic" id="mic" aria-label="Parler" title="Parler">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <rect x="15" y="5" width="14" height="22" rx="7" fill="#2c6f86"/>
+            <path d="M8 20a14 14 0 0 0 28 0" stroke="#2c6f86" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M22 34v6M14 40h16" stroke="#2c6f86" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="wave" id="wave2" aria-hidden="true"></div>
+      </div>
+      <div class="say" id="say">PARLEZ</div>
+      <div style="font-size:19px;color:#3d2a14">Dictez à haute voix, ou écrivez ci-dessous</div>
+      <div class="strip empty" id="strip">Ce que j'entends apparaît ici</div>
+    </div>
+
+    <div class="shelf"></div>
+
+    <div class="wall" id="wall"></div>
+
+    <div class="bottom">
+      <div class="agenda" id="agenda">
+        <h3>Agenda</h3>
+        <div id="agendaLines"></div>
+      </div>
+      <div class="trier">
+        <div class="label">À trier</div>
+        <div class="basket" id="basket"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnNew">+ Nouveau post-it</button>
+      <button id="btnListen">Écouter</button>
+      <button id="btnSound">Son : oui</button>
+      <button id="btnThrow">Jeter le panier</button>
+    </div>
+
+    <div class="add" id="add">
+      <input id="txt" placeholder="Écrivez une phrase, puis Entrée" autocomplete="off">
+      <button id="btnAdd">Ranger</button>
+    </div>
+
+    <div class="hint">Un post-it se décolle d'un clic. Un <b>clic sur le panier</b> le remet au mur.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const wall = $('wall'), basket = $('basket'), agendaLines = $('agendaLines');
+  const strip = $('strip'), say = $('say'), mic = $('mic'), add = $('add'), txt = $('txt');
+  let soundOn = true;
+  let audioCtx = null;
+
+  // Sons : papier décollé et clic d'épingle, synthétisés (pas de fichier)
+  function ctx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+  function playPaper() {
+    if (!soundOn) return;
+    const c = ctx();
+    const len = c.sampleRate * 0.28;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.7;
+    const g = c.createGain();
+    g.gain.value = 0.35;
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start();
+  }
+  function playPin() {
+    if (!soundOn) return;
+    const c = ctx();
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'square'; o.frequency.value = 1800;
+    g.gain.setValueAtTime(0.08, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.05);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + 0.06);
+  }
+
+  // Icônes dessinées (traits simples, style crayon)
+  const ICONS = {
+    car: '<path d="M4 20h24v-6l-3-6H9l-4 6z" stroke="#b5452c" stroke-width="2" fill="#f2c4b4" stroke-linejoin="round"/><circle cx="10" cy="21" r="2.5" fill="#333"/><circle cx="22" cy="21" r="2.5" fill="#333"/>',
+    bell: '<path d="M9 22V14a7 7 0 0 1 14 0v8l2 3H7z" stroke="#b07d12" stroke-width="2" fill="#f6dc8a" stroke-linejoin="round"/><circle cx="16" cy="27" r="2" fill="#b07d12"/>',
+    cart: '<path d="M4 6h4l3 14h13l3-10H9" stroke="#2f7a4a" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="24" r="2" fill="#2f7a4a"/><circle cx="22" cy="24" r="2" fill="#2f7a4a"/>',
+    wrench: '<path d="M20 6a6 6 0 0 0-6 8L5 23l4 4 9-9a6 6 0 0 0 8-6l-4 3-3-1-1-3 3-4z" stroke="#4a5a68" stroke-width="2" fill="#cfd8df" stroke-linejoin="round"/>',
+    bulb: '<path d="M16 5a8 8 0 0 0-4 15v3h8v-3a8 8 0 0 0-4-15z" stroke="#c99a00" stroke-width="2" fill="#fff0a0"/><path d="M13 27h6" stroke="#c99a00" stroke-width="2"/>',
+    mail: '<rect x="4" y="9" width="24" height="16" rx="2" stroke="#2d5c8a" stroke-width="2" fill="#dbe9f7"/><path d="M5 10l11 8 11-8" stroke="#2d5c8a" stroke-width="2" fill="none"/>',
+    doc: '<path d="M9 4h10l6 6v18H9z" stroke="#555" stroke-width="2" fill="#fff"/><path d="M13 16h8M13 20h8M13 24h6" stroke="#777" stroke-width="2"/>',
+    dot: '<circle cx="16" cy="16" r="6" fill="#c0392b" opacity=".8"/>'
+  };
+  function icon(name) {
+    return '<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">' + (ICONS[name] || ICONS.dot) + '</svg>';
+  }
+  function pickIcon(t) {
+    if (/mamie|voiture|récup|recup|conduire/.test(t)) return 'car';
+    if (/console|précommande|precommande|rappel|alerte|bip/.test(t)) return 'bell';
+    if (/chocolat|courses|acheter|lait|pain/.test(t)) return 'cart';
+    if (/électri|electri|répar|repar|plombier|clé|cle /.test(t)) return 'wrench';
+    if (/idée|idee/.test(t)) return 'bulb';
+    if (/poste|lettres|colis|courrier/.test(t)) return 'mail';
+    if (/dossier|relire|projet|document/.test(t)) return 'doc';
+    return 'dot';
+  }
+
+  // Couleurs papier, par catégorie
+  const PAPER = { idee: '#fff3a3', post: '#ffc9d6', courses: '#bde8c6', agenda: '#cfe3ff', maison: '#fff3a3', pro: '#e6dcff' };
+  const PIN = { idee: '#c0392b', post: '#2f6db5', courses: '#2f7a4a', agenda: '#c0392b', maison: '#2f6db5', pro: '#7a4fb5' };
+  let rotCount = 0;
+
+  // Règles de tri (voir regles-de-tri.md)
+  function splitPhrase(s) {
+    return s.split(/\s*(?:\bpuis\b|\bensuite\b|\bvirgule\b|\.\.\.|\bà la ligne\b)\s*/i).map(x => x.trim()).filter(Boolean);
+  }
+  function hasTime(t) { return /\b\d{1,2}\s?h(\d{2})?\b|\d{1,2}:\d{2}/i.test(t); }
+  function hasDate(t) { return /\b\d{1,2}\s(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/i.test(t); }
+  function route(t) {
+    const low = t.toLowerCase();
+    if (/rendez-vous|rdv/.test(low) || (hasDate(low) && /chez|avec|à /.test(low))) return 'agenda';
+    if (/idée|idee/.test(low)) return 'idee';
+    if (hasTime(low)) return 'horaire';
+    if (/je veux|faut|il faut|acheter|prendre|passer|appeler|envoyer|récup|recup|précommande|précommande|réparer|relire|penser à|chocolat|courses|électri/.test(low)) return 'post';
+    return 'trier';
+  }
+  function courseOrMaison(t) { return /chocolat|courses|acheter|lait/i.test(t) ? 'courses' : /poste|lettres|mamie|colis/i.test(t) ? 'maison' : 'post'; }
+
+  function paperFor(kind, t) {
+    if (kind === 'idee') return 'idee';
+    return courseOrMaison(t);
+  }
+
+  function addNote(text, kind, timeLabel) {
+    const k = paperFor(kind, text);
+    const el = document.createElement('div');
+    el.className = 'note';
+    rotCount++;
+    const rot = [-2, 1.5, -1, 2, -1.5, 0.8][rotCount % 6];
+    el.style.background = PAPER[k] || '#fff3a3';
+    el.style.transform = 'rotate(' + rot + 'deg)';
+    const pinC = PIN[k] || '#c0392b';
+    el.innerHTML =
+      '<span class="pin" style="background:' + pinC + '"></span>' +
+      icon(pickIcon(text)) +
+      (timeLabel ? '<span class="tag">' + timeLabel + '</span><br>' : '') +
+      escapeHtml(text);
+    el.addEventListener('click', () => removeNote(el));
+    wall.appendChild(el);
+    playPin();
+  }
+  function removeNote(el) {
+    playPaper();
+    el.classList.add('gone');
+    setTimeout(() => el.remove(), 360);
+  }
+  function addAgendaLine(text, time) {
+    const l = document.createElement('div');
+    l.className = 'line';
+    l.textContent = (time ? time + '  ' : '') + text;
+    const p = document.createElement('span');
+    p.className = 'pin';
+    p.style.background = '#2f6db5';
+    p.style.right = (8 + Math.random() * 40) + 'px';
+    agendaLines.appendChild(l);
+    playPin();
+  }
+  function addScrap(text) {
+    const s = document.createElement('div');
+    s.className = 'scrap';
+    s.style.setProperty('--r', (Math.random() * 6 - 3) + 'deg');
+    s.textContent = text;
+    s.title = 'Cliquer pour remettre au mur';
+    s.addEventListener('click', () => {
+      s.remove();
+      addNote(text, 'post', '');
+      refreshBasket();
+    });
+    basket.appendChild(s);
+    refreshBasket();
+  }
+  function refreshBasket() {
+    const has = basket.querySelectorAll('.scrap').length > 0;
+    let e = basket.querySelector('.empty-basket');
+    if (!has && !e) {
+      e = document.createElement('div');
+      e.className = 'empty-basket';
+      e.textContent = 'Rien à trier';
+      basket.appendChild(e);
+    } else if (has && e) {
+      e.remove();
+    }
+  }
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Traite une phrase : la découpe et range chaque morceau
+  function handle(phrase) {
+    const parts = splitPhrase(phrase);
+    parts.forEach(p => {
+      const kind = route(p);
+      const tm = (p.match(/\b\d{1,2}\s?h(\d{2})?\b|\d{1,2}:\d{2}/i) || [null])[0];
+      if (kind === 'agenda') {
+        addAgendaLine(p, tm || '');
+        addNote(p, 'post', tm || '');
+      } else if (kind === 'horaire') {
+        addAgendaLine(p, tm || '');
+        addNote(p, 'post', tm || '');
+      } else if (kind === 'idee') {
+        addNote(p, 'idee', '');
+      } else if (kind === 'post') {
+        addNote(p, 'post', tm || '');
+      } else {
+        addScrap(p);
+      }
+    });
+  }
+
+  // Micro : reconnaissance vocale du navigateur si disponible
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, listening = false;
+  function setListening(on) {
+    listening = on;
+    mic.classList.toggle('on', on);
+    $('wave').classList.toggle('live', on);
+    $('wave2').classList.toggle('live', on);
+    say.textContent = on ? 'J\'ÉCOUTE…' : 'PARLEZ';
+  }
+  mic.addEventListener('click', () => {
+    if (listening) { if (rec) rec.stop(); setListening(false); return; }
+    if (!SR) {
+      // Pas de reconnaissance dans ce navigateur : démonstration avec une phrase type
+      setListening(true);
+      const demo = 'Récupérer mamie à 14h puis précommande console à 17h ensuite acheter du chocolat Lindt';
+      let i = 0;
+      const timer = setInterval(() => {
+        i += 4;
+        strip.textContent = demo.slice(0, i);
+        strip.classList.remove('empty');
+        if (i >= demo.length) {
+          clearInterval(timer);
+          setListening(false);
+          setTimeout(() => { handle(demo); strip.textContent = demo; }, 250);
+        }
+      }, 120);
+      return;
+    }
+    rec = new SR();
+    rec.lang = 'fr-FR';
+    rec.continuous = false;
+    rec.interimResults = true;
+    let finalText = '';
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript + ' ';
+        else interim += r[0].transcript;
+      }
+      strip.classList.remove('empty');
+      strip.textContent = (finalText + interim).trim();
+    };
+    rec.onend = () => {
+      setListening(false);
+      const t = finalText.trim();
+      if (t) handle(t);
+    };
+    rec.onerror = () => setListening(false);
+    setListening(true);
+    rec.start();
+  });
+
+  // Saisie manuelle
+  $('btnNew').addEventListener('click', () => {
+    add.classList.toggle('open');
+    if (add.classList.contains('open')) txt.focus();
+  });
+  function submitTyped() {
+    const t = txt.value.trim();
+    if (!t) return;
+    handle(t);
+    txt.value = '';
+    txt.focus();
+  }
+  $('btnAdd').addEventListener('click', submitTyped);
+  txt.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitTyped(); });
+
+  // Écouter : lit les post-its à voix haute
+  $('btnListen').addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    const notes = [...wall.querySelectorAll('.note')].map(n => n.textContent.trim()).join('. ');
+    const u = new SpeechSynthesisUtterance(notes || 'Le mur est vide.');
+    u.lang = 'fr-FR';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+
+  $('btnSound').addEventListener('click', (e) => {
+    soundOn = !soundOn;
+    e.target.textContent = 'Son : ' + (soundOn ? 'oui' : 'non');
+  });
+
+  $('btnThrow').addEventListener('click', () => {
+    const n = basket.querySelectorAll('.scrap').length;
+    basket.querySelectorAll('.scrap').forEach(s => s.remove());
+    if (n) playPaper();
+    refreshBasket();
+  });
+
+  // Premier état : quelques post-its d'exemple pour voir le mur
+  handle('Passer à la boîte aux lettres ensuite acheter du chocolat Lindt');
+  handle('Idée tarte tatin aux pommes');
+  handle('Rendez-vous 24 décembre chez Eric');
+  handle('Électricien pour le salon');
+  handle('Relire le dossier projet');
+  refreshBasket();
+  // Les exemples ont déclenché les sons : on les coupe pour l'ouverture
+  soundOn = false;
+  $('btnSound').textContent = 'Son : non';
+})();
+</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js"); }</script>
+</body>
+</html>
