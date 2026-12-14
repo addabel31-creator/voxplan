@@ -2,191 +2,566 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VOXPLAN : accueil</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VOXPLAN</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#3b6fd8">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VOXPLAN">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --f: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  html:has(#hand:checked) { --f: "Caveat", cursive; }
-  html:has(#hand:checked) body { font-size: 18px; }
-  .fontbtn { font: inherit; font-size: 13px; border: 1px solid #c9ced8; background: #fff; color: #1d2330; border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: #eef0f4;
-    font-family: var(--f);
-    color: #1d2330; display: flex; justify-content: center;
+  :root {
+    --blue: #3b6fd8; --blue-soft: #eef4ff; --ink: #1f2937; --muted: #6b7280;
+    --line: #e5e7eb; --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+    --main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   }
-  .app {
-    width: 100%; max-width: 760px; min-height: 100vh; background: #f7f8fb;
-    display: flex; flex-direction: column; padding: 18px 18px 0;
-  }
-  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-  .logo {
-    width: 34px; height: 34px; border-radius: 10px; background: #3b6fd8;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .brand { font-size: 17px; font-weight: 700; }
-  .brand small { display: block; font-size: 12px; font-weight: 400; color: #5d6676; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ffffff; color: var(--ink); font-family: var(--main); font-size: 16px; }
+  body { min-height: 100vh; padding: 0 0 92px; }
 
-  .hero {
-    background: #fff; border: 1px solid #e3e6ec; border-radius: 18px;
-    padding: 22px 16px 18px; text-align: center; margin-bottom: 14px;
+  /* Écriture manuscrite : seulement sur ce que tu écris (post-its, agenda, listes, idées) */
+  .hand { font-family: var(--hand); font-size: 1.2em; line-height: 1.2; }
+  body.hand-off .hand { font-family: var(--main); font-size: 1em; line-height: 1.35; }
+
+  /* En-tête */
+  .top {
+    position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px 12px; padding: 12px 16px;
   }
-  .wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 56px; margin-bottom: 6px; }
-  .wave span { display: block; width: 4px; border-radius: 2px; background: #9db9ee; }
+  .brand { font-weight: 800; font-size: 18px; color: var(--blue); }
+  .top-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+
+  /* Vues */
+  .view { display: none; padding: 18px 16px; }
+  .view.on { display: block; }
+  h2 { font-size: 18px; margin-bottom: 12px; }
+  .empty { color: var(--muted); padding: 16px; text-align: center; font-size: 14px; }
+
+  /* Champs et boutons */
+  .bar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .in { flex: 1; min-width: 0; border: 1px solid #cfd5df; border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; color: var(--ink); }
+  .in:focus { outline: 2px solid #bcd0f7; border-color: #bcd0f7; }
+  .btn { background: var(--blue); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #315fbc; }
+  .btn.ghost { background: #f1f4f9; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: #e6ebf3; }
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip:hover { background: var(--blue-soft); }
+
+  /* Accueil : micro */
+  .mic-wrap { text-align: center; padding: 8px 0 18px; }
   .mic {
-    width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: pointer;
-    background: #3b6fd8; display: inline-flex; align-items: center; justify-content: center;
-    margin: 0 0 10px; box-shadow: 0 0 0 8px #e4ecfb;
+    width: 96px; height: 96px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--blue); color: #fff; font-size: 34px; line-height: 1;
+    box-shadow: 0 10px 24px rgba(59, 111, 216, 0.28);
   }
-  .mic:hover { background: #315fbc; }
-  .mic svg { width: 32px; height: 32px; }
-  .hero h1 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
-  .hero p { margin: 0; font-size: 14px; color: #5d6676; }
+  .mic.rec { background: #e35d5d; box-shadow: 0 10px 24px rgba(227, 93, 93, 0.3); }
+  .mic-txt { margin-top: 10px; font-size: 15px; font-weight: 600; }
+  .mic-sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+  #result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--blue-soft); font-size: 14px; display: none; }
+  #result.show { display: block; }
+  #hint { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; min-height: 18px; }
 
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .tile {
-    background: #fff; border: 1px solid #e3e6ec; border-radius: 14px;
-    padding: 14px 12px; text-decoration: none; color: inherit;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 124px;
+  /* Tableau : fond blanc, post-its pastel */
+  .board {
+    position: relative; height: 66vh; min-height: 440px; overflow: hidden; touch-action: none;
+    background-color: #ffffff; border: 1px solid var(--line); border-radius: 14px;
+    background-image: radial-gradient(#e6e9ef 1px, transparent 1px); background-size: 22px 22px;
   }
-  .tile .ic {
-    width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  .note {
+    position: absolute; width: 166px; min-height: 124px; padding: 16px 12px 8px;
+    border-radius: 4px; box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+    display: flex; flex-direction: column; cursor: grab; user-select: none; color: var(--ink);
   }
-  .tile .ic svg { width: 22px; height: 22px; }
-  .tile .name { font-size: 15px; font-weight: 700; line-height: 1.2; }
-  .tile .meta { font-size: 13px; color: #5d6676; line-height: 1.3; }
-  .tile.trier { border-style: dashed; }
+  .note::before {
+    content: ""; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+    width: 11px; height: 11px; border-radius: 50%; background: #e35d5d; box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .note.lift { box-shadow: 0 14px 26px rgba(15, 23, 42, 0.2); cursor: grabbing; z-index: 5; }
+  .note .t { flex: 1; word-break: break-word; }
+  .note .x { align-self: flex-end; border: 0; background: transparent; color: #6b7280; cursor: pointer; font-size: 14px; padding: 2px 4px; }
+  .board .empty { position: absolute; left: 0; right: 0; top: 40%; }
 
+  /* Listes d'éléments */
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  }
+  .grow { flex: 1; min-width: 0; word-break: break-word; }
+  .hour { color: var(--blue); min-width: 52px; font-size: 15px; }
+  .done { text-decoration: line-through; color: #9aa3b2; }
+  .x { border: 0; background: transparent; color: #9aa3b2; cursor: pointer; font-size: 16px; padding: 4px; }
+  .x:hover { color: #e35d5d; }
+  .row input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 auto; }
+
+  /* Arbre d'idées */
+  .tnode { }
+  .tcard {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border: 1.5px solid #cfd9ea; border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: #fff;
+  }
+  .tt { flex: 1; min-width: 0; outline: none; word-break: break-word; padding: 2px 4px; border-radius: 6px; }
+  .tt:focus { background: var(--blue-soft); }
+  .tbtns { display: flex; gap: 6px; flex: 0 0 auto; }
+  .tbtns button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .tbtns button:hover { background: var(--blue-soft); }
+  .tkids { margin-left: 20px; padding-left: 14px; border-left: 2px solid #cfd9ea; }
+
+  /* À trier */
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+  .card .hand { display: block; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips .x { margin-left: auto; }
+
+  /* Barre du bas */
   .nav {
-    margin-top: auto; background: #fff; border-top: 1px solid #e3e6ec;
-    display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px 12px;
-    position: sticky; bottom: 0; margin-top: 16px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff;
+    border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   }
-  .nav a {
-    text-align: center; font-size: 11px; color: #5d6676; text-decoration: none;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  .nav button {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 11px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; cursor: pointer; position: relative;
   }
-  .nav a.on { color: #3b6fd8; font-weight: 700; }
-  .nav svg { width: 20px; height: 20px; }
+  .nav button .ico { font-size: 18px; line-height: 1; }
+  .nav button.on { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+  .bdg {
+    position: absolute; top: 2px; right: 14px; background: var(--blue); color: #fff; font-size: 10px; font-weight: 700;
+    border-radius: 999px; padding: 1px 6px; min-width: 18px; text-align: center;
+  }
+  .bdg:empty, .bdg[hidden] { display: none; }
 
-  @media (max-width: 520px) {
-    .grid { grid-template-columns: repeat(2, 1fr); }
-  }
+  .btn-install { display: none; }
+  .btn-install.show { display: inline-block; }
 </style>
 </head>
-<body>
-<div class="app">
+<body class="">
 
-  <div class="head">
-    <div class="logo">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-    </div>
-    <div class="brand">VOXPLAN<small>Hors ligne, sans IA</small></div>
-    <label class="fontbtn" style="margin-left:auto"><input type="checkbox" id="hand"> Écriture manuscrite</label>
+<header class="top">
+  <div class="brand">VOXPLAN</div>
+  <div class="top-right">
+    <button id="installBtn" class="btn btn-install" onclick="install()">📲 Installer l’appli</button>
+    <label class="switch"><input type="checkbox" id="handChk" checked onchange="toggleHand(this.checked)"> Écriture manuscrite</label>
   </div>
+</header>
 
-  <div class="hero">
-    <div class="wave" aria-hidden="true">
-      <span style="height:14px"></span><span style="height:28px"></span><span style="height:44px"></span><span style="height:22px"></span><span style="height:52px"></span><span style="height:30px"></span><span style="height:46px"></span><span style="height:18px"></span><span style="height:36px"></span><span style="height:14px"></span>
-    </div>
-    <button class="mic" aria-label="Parler">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-    </button>
-    <h1>Parler maintenant</h1>
-    <p>Dites ce qu'il faut ranger. Ou écrivez.</p>
+<!-- ACCUEIL : dictée + tri automatique -->
+<section id="v-home" class="view on">
+  <div class="mic-wrap">
+    <button id="mic" class="mic" onclick="toggleMic()" aria-label="Parler">🎙</button>
+    <div id="micTxt" class="mic-txt">Appuie et parle</div>
+    <div class="mic-sub">Ex. : « passer à la poste, puis récupérer mamie à 14h, idée cadeau »</div>
   </div>
-
-  <div class="grid">
-    <a class="tile" href="#memo">
-      <div class="ic" style="background:#e4ecfb">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#2f5fb8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      </div>
-      <div class="name">Mémo oral</div>
-      <div class="meta">Dictez, c'est rangé</div>
-    </a>
-
-    <a class="tile" href="mur-liege.html">
-      <div class="ic" style="background:#fff4d6">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#9a6a00" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg>
-      </div>
-      <div class="name">Post-its</div>
-      <div class="meta">Pense-bêtes du moment</div>
-    </a>
-
-    <a class="tile" href="agenda.html">
-      <div class="ic" style="background:#fde7e4">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#b5452c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-      </div>
-      <div class="name">Agenda &amp; rappels</div>
-      <div class="meta">2 rendez-vous aujourd'hui</div>
-    </a>
-
-    <a class="tile" href="#taches">
-      <div class="ic" style="background:#e3f5ea">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#2c7a4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>
-      </div>
-      <div class="name">Listes &amp; courses</div>
-      <div class="meta">3 à faire</div>
-    </a>
-
-    <a class="tile" href="#arbre">
-      <div class="ic" style="background:#ece6fb">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#5a3fb0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4M12 11l-6 5M12 11l6 5"/></svg>
-      </div>
-      <div class="name">Étapes &amp; arbre d'idées</div>
-      <div class="meta">3 projets en cours</div>
-    </a>
-
-    <a class="tile trier" href="#trier">
-      <div class="ic" style="background:#f1f2f5">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#4a5263" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>
-      </div>
-      <div class="name">À trier</div>
-      <div class="meta">4 en attente. Je ne sais pas encore.</div>
-    </a>
+  <div class="bar">
+    <input id="quickIn" class="in" type="text" placeholder="Ou écris ici, puis Entrée" onkeydown="if(event.key==='Enter')capture(this.value)">
+    <button class="btn" onclick="capture(document.getElementById('quickIn').value)">Ranger</button>
   </div>
+  <div id="result"></div>
+  <div id="hint"></div>
+</section>
 
-  <nav class="nav" aria-label="Navigation">
-    <a class="on" href="#accueil">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>Accueil
-    </a>
-    <a href="#memo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Mémo
-    </a>
-    <a href="agenda.html">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Agenda
-    </a>
-    <a href="#trier">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>À trier
-    </a>
-    <a href="#plus">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Plus
-    </a>
-  </nav>
+<!-- POST-ITS -->
+<section id="v-notes" class="view">
+  <h2>Post-its</h2>
+  <div class="bar">
+    <input id="noteIn" class="in hand" type="text" placeholder="Nouveau post-it…" onkeydown="if(event.key==='Enter')addNoteFromInput()">
+    <button class="btn" onclick="addNoteFromInput()">+ Coller</button>
+  </div>
+  <div id="board" class="board"></div>
+</section>
 
-</div>
-<button id="installBtn" hidden style="position:fixed;right:16px;bottom:84px;z-index:50;background:#3b6fd8;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer">📲 Installer l'appli</button>
+<!-- AGENDA -->
+<section id="v-agenda" class="view">
+  <h2>Agenda</h2>
+  <div class="bar">
+    <input id="evH" class="in" type="time" style="flex:0 0 118px">
+    <input id="evT" class="in hand" type="text" placeholder="Rendez-vous ou rappel…" onkeydown="if(event.key==='Enter')addEvent()">
+    <button class="btn" onclick="addEvent()">+ Ajouter</button>
+  </div>
+  <div id="agendaList"></div>
+</section>
+
+<!-- LISTES -->
+<section id="v-list" class="view">
+  <h2>Listes &amp; courses</h2>
+  <div class="bar">
+    <input id="listIn" class="in hand" type="text" placeholder="Ajouter un élément…" onkeydown="if(event.key==='Enter')addListItem()">
+    <button class="btn" onclick="addListItem()">+ Ajouter</button>
+  </div>
+  <div id="listEl"></div>
+</section>
+
+<!-- ARBRE D'IDÉES -->
+<section id="v-tree" class="view">
+  <h2>Arbre d’idées</h2>
+  <div class="bar">
+    <input id="treeIn" class="in hand" type="text" placeholder="Nouvelle idée de départ…" onkeydown="if(event.key==='Enter')addRoot()">
+    <button class="btn" onclick="addRoot()">+ Idée</button>
+  </div>
+  <div id="treeList"></div>
+</section>
+
+<!-- À TRIER -->
+<section id="v-inbox" class="view">
+  <h2>À trier</h2>
+  <div class="bar">
+    <input id="inboxIn" class="in hand" type="text" placeholder="Je ne sais pas encore où le ranger…" onkeydown="if(event.key==='Enter')addInbox()">
+    <button class="btn" onclick="addInbox()">+ Ajouter</button>
+  </div>
+  <div id="inboxList"></div>
+</section>
+
+<nav class="nav">
+  <button class="on" data-go="home" onclick="show('home')"><span class="ico">🎙</span>Accueil</button>
+  <button data-go="notes" onclick="show('notes')"><span class="ico">📌</span>Post-its</button>
+  <button data-go="agenda" onclick="show('agenda')"><span class="ico">📅</span>Agenda</button>
+  <button data-go="list" onclick="show('list')"><span class="ico">☑️</span>Listes</button>
+  <button data-go="tree" onclick="show('tree')"><span class="ico">🌳</span>Arbre</button>
+  <button data-go="inbox" onclick="show('inbox')"><span class="ico">📥</span>À trier<span id="badgeInbox" class="bdg"></span></button>
+</nav>
+
 <script>
-if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js"); }
+/* ============ DONNÉES ============ */
+const KEY = 'voxplan_v3';
+const COLORS = ['#fff3a3', '#ffd6e7', '#d4f5dc', '#d3e8ff'];
+let S = load();
+
+function load() {
+  const empty = { notes: [], agenda: [], list: [], tree: [], inbox: [] };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    return (s && typeof s === 'object') ? Object.assign(empty, s) : empty;
+  } catch (e) { return empty; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  renderBadge();
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function newNote(text) {
+  return { id: uid(), text, color: COLORS[Math.floor(Math.random() * COLORS.length)], x: null, y: null, rot: Math.round((Math.random() * 3 - 1.5) * 10) / 10 };
+}
+function setHint(msg) { document.getElementById('hint').textContent = msg; }
+
+/* ============ NAVIGATION ============ */
+const VIEWS = ['home', 'notes', 'agenda', 'list', 'tree', 'inbox'];
+function show(v) {
+  VIEWS.forEach(n => {
+    document.getElementById('v-' + n).classList.toggle('on', n === v);
+    document.querySelector('.nav [data-go="' + n + '"]').classList.toggle('on', n === v);
+  });
+  renderAll();
+  window.scrollTo(0, 0);
+}
+
+/* ============ MANUSCRIT ============ */
+function toggleHand(on) {
+  document.body.classList.toggle('hand-off', !on);
+  localStorage.setItem('voxplan_hand', on ? '1' : '0');
+}
+
+/* ============ RENDU GLOBAL ============ */
+function renderAll() {
+  renderNotes(); renderAgenda(); renderList(); renderTree(); renderInbox(); renderBadge();
+}
+function renderBadge() {
+  const b = document.getElementById('badgeInbox');
+  b.textContent = S.inbox.length ? S.inbox.length : '';
+}
+function delItem(list, id) { S[list] = S[list].filter(x => x.id !== id); save(); renderAll(); }
+
+/* ============ TRI AUTOMATIQUE (règles sans IA) ============ */
+function capture(raw) {
+  const txt = (raw || '').trim();
+  if (!txt) return;
+  const parts = txt.split(/\b(?:puis|ensuite|et surtout|et)\b|,/i).map(s => s.trim()).filter(Boolean);
+  const count = { notes: 0, agenda: 0, list: 0, inbox: 0 };
+  parts.forEach(p => {
+    const label = p.charAt(0).toUpperCase() + p.slice(1);
+    const hm = p.match(/\b(\d{1,2})\s*[hH:]\s*(\d{0,2})\b/);
+    if (hm) {
+      const hh = hm[1].padStart(2, '0');
+      const mm = (hm[2] || '00').padStart(2, '0');
+      S.agenda.push({ id: uid(), hour: hh + ':' + mm, title: label }); count.agenda++;
+    } else if (/idée/i.test(p)) {
+      S.notes.push(newNote(label)); count.notes++;
+    } else if (/\b(acheter|courses|faut|je veux|liste)\b/i.test(p)) {
+      S.list.push({ id: uid(), text: label, done: false }); count.list++;
+    } else {
+      S.inbox.push({ id: uid(), text: label }); count.inbox++;
+    }
+  });
+  save();
+  document.getElementById('quickIn').value = '';
+  const r = document.getElementById('result');
+  r.innerHTML = '<b>' + parts.length + ' élément(s) rangé(s)</b> : ' + count.agenda + ' agenda · ' + count.notes + ' post-it · ' + count.list + ' liste · ' + count.inbox + ' à trier';
+  r.classList.add('show');
+  renderAll();
+}
+
+/* ============ DICTÉE ============ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function toggleMic() {
+  if (!SR) { setHint('La dictée ne marche pas sur ce navigateur. Écris dans la case ci-dessous.'); return; }
+  if (listening) { rec.stop(); return; }
+  rec = new SR();
+  rec.lang = 'fr-FR';
+  rec.interimResults = false;
+  rec.onresult = e => { const t = e.results[0][0].transcript; document.getElementById('quickIn').value = t; capture(t); };
+  rec.onerror = e => { setHint('Dictée interrompue (' + e.error + '). Réessaie ou écris.'); };
+  rec.onend = () => {
+    listening = false;
+    document.getElementById('mic').classList.remove('rec');
+    document.getElementById('micTxt').textContent = 'Appuie et parle';
+  };
+  try { rec.start(); } catch (e) { setHint('Impossible de démarrer la dictée.'); return; }
+  listening = true;
+  document.getElementById('mic').classList.add('rec');
+  document.getElementById('micTxt').textContent = 'Je t’écoute… touche pour arrêter';
+  setHint('');
+}
+
+/* ============ POST-ITS ============ */
+function addNoteFromInput() {
+  const i = document.getElementById('noteIn');
+  const t = i.value.trim();
+  if (!t) return;
+  S.notes.push(newNote(t));
+  i.value = '';
+  save();
+  renderNotes();
+  playPop();
+}
+function renderNotes() {
+  const b = document.getElementById('board');
+  b.querySelectorAll('.note, .empty').forEach(e => e.remove());
+  if (!S.notes.length) {
+    b.insertAdjacentHTML('beforeend', '<p class="empty">Le tableau est vide. Écris un post-it ci-dessus.</p>');
+    return;
+  }
+  const cols = Math.max(1, Math.floor((b.clientWidth || 340) / 178));
+  S.notes.forEach((n, i) => {
+    if (n.x == null) { n.x = 14 + (i % cols) * 178; n.y = 14 + Math.floor(i / cols) * 150; }
+    const el = document.createElement('div');
+    el.className = 'note';
+    el.style.left = n.x + 'px';
+    el.style.top = n.y + 'px';
+    el.style.background = n.color;
+    el.style.transform = 'rotate(' + n.rot + 'deg)';
+    el.innerHTML = '<div class="t hand">' + esc(n.text) + '</div><button class="x" aria-label="Supprimer">✕</button>';
+    b.appendChild(el);
+    bindDrag(el, n);
+  });
+}
+function bindDrag(el, n) {
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('.x')) return;
+    const r = el.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('lift');
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const b = document.getElementById('board');
+    const br = b.getBoundingClientRect();
+    n.x = Math.round(Math.min(Math.max(0, e.clientX - br.left - drag.dx), b.clientWidth - el.offsetWidth));
+    n.y = Math.round(Math.min(Math.max(0, e.clientY - br.top - drag.dy), b.clientHeight - el.offsetHeight));
+    el.style.left = n.x + 'px';
+    el.style.top = n.y + 'px';
+  });
+  const end = () => { if (!drag) return; drag = null; el.classList.remove('lift'); save(); };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.querySelector('.x').addEventListener('click', () => { S.notes = S.notes.filter(x => x !== n); save(); renderNotes(); });
+}
+
+/* ============ AGENDA ============ */
+function addEvent() {
+  const h = document.getElementById('evH').value;
+  const t = document.getElementById('evT').value.trim();
+  if (!t) return;
+  S.agenda.push({ id: uid(), hour: h, title: t });
+  document.getElementById('evT').value = '';
+  save(); renderAgenda();
+}
+function renderAgenda() {
+  const el = document.getElementById('agendaList');
+  const items = [...S.agenda].sort((a, b) => (a.hour || '99:99').localeCompare(b.hour || '99:99'));
+  el.innerHTML = items.length
+    ? items.map(e => '<div class="row"><b class="hour">' + esc(e.hour || '—') + '</b><span class="grow hand">' + esc(e.title) + '</span><button class="x" onclick="delItem(\'agenda\',\'' + e.id + '\')">✕</button></div>').join('')
+    : '<p class="empty">Aucun rendez-vous. Ajoute-en un ci-dessus.</p>';
+}
+
+/* ============ LISTES ============ */
+function addListItem() {
+  const i = document.getElementById('listIn');
+  const t = i.value.trim();
+  if (!t) return;
+  S.list.push({ id: uid(), text: t, done: false });
+  i.value = '';
+  save(); renderList();
+}
+function toggleList(id) {
+  const it = S.list.find(x => x.id === id);
+  if (it) { it.done = !it.done; save(); renderList(); }
+}
+function renderList() {
+  const el = document.getElementById('listEl');
+  el.innerHTML = S.list.length
+    ? S.list.map(it => '<div class="row"><input type="checkbox" ' + (it.done ? 'checked' : '') + ' onchange="toggleList(\'' + it.id + '\')"><span class="grow hand ' + (it.done ? 'done' : '') + '">' + esc(it.text) + '</span><button class="x" onclick="delItem(\'list\',\'' + it.id + '\')">✕</button></div>').join('')
+    : '<p class="empty">Liste vide. Ajoute un élément ci-dessus.</p>';
+}
+
+/* ============ ARBRE D'IDÉES ============ */
+function findNode(list, id) {
+  for (const n of list) {
+    if (n.id === id) return { node: n, list: list };
+    const r = findNode(n.children, id);
+    if (r) return r;
+  }
+  return null;
+}
+function addRoot() {
+  const i = document.getElementById('treeIn');
+  const t = i.value.trim();
+  if (!t) return;
+  const n = { id: uid(), text: t, children: [] };
+  S.tree.push(n);
+  i.value = '';
+  save(); renderTree();
+}
+function addChild(id) {
+  const r = findNode(S.tree, id);
+  if (!r) return;
+  const c = { id: uid(), text: 'Nouvelle idée', children: [] };
+  r.node.children.push(c);
+  save(); renderTree(); focusNode(c.id);
+}
+function editNode(id, text) {
+  const r = findNode(S.tree, id);
+  if (!r) return;
+  const t = text.trim() || 'Idée';
+  if (r.node.text !== t) { r.node.text = t; save(); }
+}
+function delNode(id) {
+  const r = findNode(S.tree, id);
+  if (!r) return;
+  if (r.node.children.length && !confirm('Supprimer cette idée et toutes ses sous-idées ?')) return;
+  r.list.splice(r.list.indexOf(r.node), 1);
+  save(); renderTree();
+}
+function focusNode(id) {
+  const t = document.querySelector('[data-nid="' + id + '"] .tt');
+  if (!t) return;
+  t.focus();
+  const sel = window.getSelection(), range = document.createRange();
+  range.selectNodeContents(t); sel.removeAllRanges(); sel.addRange(range);
+}
+function treeHTML(list) {
+  return list.map(n =>
+    '<div class="tnode"><div class="tcard" data-nid="' + n.id + '">' +
+      '<span class="tt hand" contenteditable="true" onblur="editNode(\'' + n.id + '\', this.textContent)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' + esc(n.text) + '</span>' +
+      '<span class="tbtns"><button onclick="addChild(\'' + n.id + '\')">+ sous-idée</button><button class="x" onclick="delNode(\'' + n.id + '\')">✕</button></span>' +
+    '</div>' +
+    (n.children.length ? '<div class="tkids">' + treeHTML(n.children) + '</div>' : '') +
+    '</div>'
+  ).join('');
+}
+function renderTree() {
+  const el = document.getElementById('treeList');
+  el.innerHTML = S.tree.length ? treeHTML(S.tree) : '<p class="empty">Aucune idée pour l’instant. Écris une idée de départ ci-dessus, puis ajoute des sous-idées.</p>';
+}
+
+/* ============ À TRIER ============ */
+function addInbox() {
+  const i = document.getElementById('inboxIn');
+  const t = i.value.trim();
+  if (!t) return;
+  S.inbox.unshift({ id: uid(), text: t });
+  i.value = '';
+  save(); renderInbox();
+}
+function route(text, dest) {
+  if (dest === 'notes') S.notes.push(newNote(text));
+  else if (dest === 'agenda') S.agenda.push({ id: uid(), hour: '', title: text });
+  else if (dest === 'list') S.list.push({ id: uid(), text: text, done: false });
+  else if (dest === 'tree') S.tree.push({ id: uid(), text: text, children: [] });
+}
+function moveInbox(id, dest) {
+  const it = S.inbox.find(x => x.id === id);
+  if (!it) return;
+  S.inbox = S.inbox.filter(x => x.id !== id);
+  route(it.text, dest);
+  save(); renderAll();
+}
+function renderInbox() {
+  const el = document.getElementById('inboxList');
+  el.innerHTML = S.inbox.length
+    ? S.inbox.map(it =>
+        '<div class="card"><span class="hand">' + esc(it.text) + '</span><div class="chips">' +
+        '<button class="chip" onclick="moveInbox(\'' + it.id + '\',\'notes\')">📌 Post-it</button>' +
+        '<button class="chip" onclick="moveInbox(\'' + it.id + '\',\'agenda\')">📅 Agenda</button>' +
+        '<button class="chip" onclick="moveInbox(\'' + it.id + '\',\'list\')">☑️ Liste</button>' +
+        '<button class="chip" onclick="moveInbox(\'' + it.id + '\',\'tree\')">🌳 Arbre</button>' +
+        '<button class="x" onclick="delItem(\'inbox\',\'' + it.id + '\')">✕</button>' +
+        '</div></div>').join('')
+    : '<p class="empty">Rien à trier. Les éléments que VOXPLAN ne sait pas ranger arrivent ici.</p>';
+}
+
+/* ============ SON (sans fichier) ============ */
+function playPop() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.06);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.06);
+  } catch (e) {}
+}
+
+/* ============ INSTALLATION ============ */
 let deferredPrompt = null;
-const installBtn = document.getElementById("installBtn");
-const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; if (!isStandalone) installBtn.hidden = false; });
-window.addEventListener("appinstalled", () => { installBtn.hidden = true; });
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-if (isIOS && !isStandalone) installBtn.hidden = false;
-installBtn.addEventListener("click", async () => {
-  if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; installBtn.hidden = true; }
-  else { alert("iPhone : touchez le bouton Partager (carré avec une flèche), puis « Sur l'écran d'accueil »."); }
+const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+const installBtn = document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!isStandalone) installBtn.classList.add('show');
 });
+window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone) installBtn.classList.add('show');
+function install() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt = null;
+    installBtn.classList.remove('show');
+  } else {
+    setHint('Android : menu ⋮ → « Installer l’application ». iPhone : bouton Partager → « Sur l’écran d’accueil ».');
+  }
+}
+
+/* ============ DÉMARRAGE ============ */
+const handOn = localStorage.getItem('voxplan_hand') !== '0';
+document.getElementById('handChk').checked = handOn;
+document.body.classList.toggle('hand-off', !handOn);
+renderAll();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
