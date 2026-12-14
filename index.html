@@ -61,12 +61,14 @@
   /* Accueil : micro + grosses tuiles */
   .mic-wrap { text-align: center; padding: 6px 0 16px; }
   .mic {
-    width: 96px; height: 96px; border-radius: 50%; border: 0; cursor: pointer;
-    background: var(--blue); color: #fff; font-size: 34px; line-height: 1;
-    box-shadow: 0 10px 24px rgba(59, 111, 216, 0.28);
+    width: 128px; height: 128px; border-radius: 50%; border: 6px solid #cfe0ff; cursor: pointer;
+    background: var(--blue); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 28px rgba(59, 111, 216, 0.35);
   }
-  .mic.rec { background: #e35d5d; box-shadow: 0 10px 24px rgba(227, 93, 93, 0.3); }
-  .mic-txt { margin-top: 10px; font-size: 15px; font-weight: 600; }
+  .mic svg { width: 56px; height: 56px; }
+  .mic.rec { background: #e35d5d; border-color: #fbd3d3; box-shadow: 0 0 0 12px rgba(227, 93, 93, 0.18), 0 12px 28px rgba(227, 93, 93, 0.35); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 8px rgba(227, 93, 93, 0.18), 0 12px 28px rgba(227, 93, 93, 0.35); } 50% { box-shadow: 0 0 0 20px rgba(227, 93, 93, 0.06), 0 12px 28px rgba(227, 93, 93, 0.35); } }
+  .mic-txt { margin-top: 12px; font-size: 19px; font-weight: 700; color: var(--ink); }
   .mic-sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
   #result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--blue-soft); font-size: 14px; display: none; }
   #result.show { display: block; }
@@ -191,8 +193,10 @@
 <!-- ACCUEIL : dictée, tri automatique, raccourcis -->
 <section id="v-home" class="view on">
   <div class="mic-wrap">
-    <button id="mic" class="mic" onclick="toggleMic()" aria-label="Parler">🎙</button>
-    <div id="micTxt" class="mic-txt">Appuie et parle</div>
+    <button id="mic" class="mic" onclick="toggleMic()" aria-label="Parler">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><rect x="23" y="6" width="18" height="32" rx="9" fill="currentColor"/><path d="M14 30a18 18 0 0 0 36 0M32 48v9M22 58h20"/></svg>
+    </button>
+    <div id="micTxt" class="mic-txt">Touche le micro pour parler</div>
     <div class="mic-sub">Ex. : « rendez-vous le 14 février à 14h45, acheter du pain, idée cadeau »</div>
   </div>
   <div class="bar">
@@ -474,25 +478,53 @@ function capture(raw) {
 
 /* ============ DICTÉE ============ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false;
+let rec = null, wantListening = false, heard = '';
+// Le micro reste allumé jusqu'à ce que tu touches à nouveau : il redémarre tout seul après un silence.
 function toggleMic() {
   if (!SR) { setHint('La dictée ne marche pas sur ce navigateur. Écris dans la case ci-dessous.'); return; }
-  if (listening) { rec.stop(); return; }
+  if (wantListening) {
+    wantListening = false;
+    try { rec.stop(); } catch (e) {}
+    finishListening();
+    return;
+  }
   rec = new SR();
   rec.lang = 'fr-FR';
+  rec.continuous = true;
   rec.interimResults = false;
-  rec.onresult = e => { const t = e.results[0][0].transcript; document.getElementById('quickIn').value = t; capture(t); };
-  rec.onerror = e => { setHint('Dictée interrompue (' + e.error + '). Réessaie ou écris.'); };
+  heard = '';
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) heard += ' ' + e.results[i][0].transcript;
+    }
+  };
+  rec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    wantListening = false;
+    setHint('Dictée interrompue (' + e.error + '). Réessaie ou écris.');
+    finishListening();
+  };
   rec.onend = () => {
-    listening = false;
-    document.getElementById('mic').classList.remove('rec');
-    document.getElementById('micTxt').textContent = 'Appuie et parle';
+    if (wantListening) {
+      try { rec.start(); } catch (e) { wantListening = false; finishListening(); }
+    } else {
+      finishListening();
+    }
   };
   try { rec.start(); } catch (e) { setHint('Impossible de démarrer la dictée.'); return; }
-  listening = true;
-  document.getElementById('mic').classList.add('rec');
-  document.getElementById('micTxt').textContent = 'Je t’écoute… touche pour arrêter';
+  wantListening = true;
+  showListening(true);
   setHint('');
+}
+function showListening(on) {
+  document.getElementById('mic').classList.toggle('rec', on);
+  document.getElementById('micTxt').textContent = on ? 'J’écoute… touche pour arrêter' : 'Touche le micro pour parler';
+}
+function finishListening() {
+  showListening(false);
+  const t = heard.trim();
+  heard = '';
+  if (t) { document.getElementById('quickIn').value = t; capture(t); }
 }
 
 /* ============ POST-ITS ============ */
