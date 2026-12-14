@@ -21,7 +21,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #ffffff; color: var(--ink); font-family: var(--main); font-size: 16px; }
-  body { min-height: 100vh; padding: 0 0 92px; }
+  body { min-height: 100vh; padding: 0 0 24px; }
 
   /* Écriture manuscrite : seulement sur ce que tu écris (post-its, agenda, listes, idées) */
   .hand { font-family: var(--hand); font-size: 1.2em; line-height: 1.2; }
@@ -71,8 +71,10 @@
   /* Tableau : fond blanc, post-its pastel */
   .board {
     position: relative; height: 66vh; min-height: 440px; overflow: hidden; touch-action: none;
-    background-color: #ffffff; border: 1px solid var(--line); border-radius: 14px;
-    background-image: radial-gradient(#e6e9ef 1px, transparent 1px); background-size: 22px 22px;
+    background-color: #e4c49c; border: 10px solid #c79a68; border-radius: 16px;
+    background-image: radial-gradient(rgba(120, 80, 40, 0.16) 1px, transparent 1px), radial-gradient(rgba(255, 240, 210, 0.35) 1px, transparent 1px);
+    background-size: 16px 16px, 16px 16px; background-position: 0 0, 8px 8px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   }
   .note {
     position: absolute; width: 166px; min-height: 124px; padding: 16px 12px 8px;
@@ -139,6 +141,22 @@
 
   .btn-install { display: none; }
   .btn-install.show { display: inline-block; }
+  .back { font-size: 16px; padding: 10px 16px; }
+  .back[hidden] { display: none; }
+
+  /* Accueil : 6 grosses tuiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (min-width: 720px) { .tiles { grid-template-columns: 1fr 1fr 1fr; } }
+  .tile {
+    position: relative; border: 0; cursor: pointer; font: inherit; color: var(--fg);
+    background: var(--bg); border-radius: 22px; min-height: 178px; padding: 18px 12px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04), 0 8px 18px rgba(15, 23, 42, 0.08);
+  }
+  .tile:active { transform: scale(0.98); }
+  .tile svg { width: 84px; height: 84px; }
+  .tile .tlab { font-size: 20px; font-weight: 700; }
+  .tile .bdg { top: 10px; right: 10px; font-size: 13px; padding: 2px 8px; }
 </style>
 </head>
 <body class="">
@@ -146,13 +164,45 @@
 <header class="top">
   <div class="brand">VOXPLAN</div>
   <div class="top-right">
+    <button id="backBtn" class="btn ghost back" onclick="show('menu')" hidden>← Retour</button>
     <button id="installBtn" class="btn btn-install" onclick="install()">📲 Installer l’appli</button>
     <label class="switch"><input type="checkbox" id="handChk" checked onchange="toggleHand(this.checked)"> Écriture manuscrite</label>
   </div>
 </header>
 
+<!-- MENU : 6 grosses icônes -->
+<section id="v-menu" class="view on">
+  <div class="tiles">
+    <button class="tile" style="--bg:#fff3a3;--fg:#5c4a00" onclick="show('notes')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 10h44v34L40 54H10z"/><path d="M40 54V44h14"/><path d="M18 24h28M18 32h16"/></svg>
+      <span class="tlab">Post-it</span>
+    </button>
+    <button class="tile" style="--bg:#dbe8ff;--fg:#1e3f8a" onclick="show('agenda')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12M20 34h8M36 34h8M20 44h8"/></svg>
+      <span class="tlab">Agenda</span>
+    </button>
+    <button class="tile" style="--bg:#d4f5dc;--fg:#1d5c35" onclick="show('list')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="16" rx="4"/><path d="M12 18l4 4 6-7"/><rect x="8" y="38" width="16" height="16" rx="4"/><path d="M30 18h26M30 46h26"/></svg>
+      <span class="tlab">Liste</span>
+    </button>
+    <button class="tile" style="--bg:#e9ddff;--fg:#4b2a8f" onclick="show('tree')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="12" r="7"/><circle cx="14" cy="52" r="7"/><circle cx="50" cy="52" r="7"/><path d="M32 19v9M32 28H14v17M32 28h18v17"/></svg>
+      <span class="tlab">Arbre d’idées</span>
+    </button>
+    <button class="tile" style="--bg:#ffe3cc;--fg:#7a3a0c" onclick="show('inbox')">
+      <span id="badgeInbox" class="bdg"></span>
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36l7-22h34l7 22v16H8z"/><path d="M8 36h14l4 6h12l4-6h14"/><path d="M32 8v18M25 19l7 7 7-7"/></svg>
+      <span class="tlab">À trier</span>
+    </button>
+    <button class="tile" style="--bg:#3b6fd8;--fg:#ffffff" onclick="show('home')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="8" width="16" height="30" rx="8"/><path d="M16 30a16 16 0 0 0 32 0M32 46v10M22 56h20"/></svg>
+      <span class="tlab">Accueil</span>
+    </button>
+  </div>
+</section>
+
 <!-- ACCUEIL : dictée + tri automatique -->
-<section id="v-home" class="view on">
+<section id="v-home" class="view">
   <div class="mic-wrap">
     <button id="mic" class="mic" onclick="toggleMic()" aria-label="Parler">🎙</button>
     <div id="micTxt" class="mic-txt">Appuie et parle</div>
@@ -217,14 +267,6 @@
   <div id="inboxList"></div>
 </section>
 
-<nav class="nav">
-  <button class="on" data-go="home" onclick="show('home')"><span class="ico">🎙</span>Accueil</button>
-  <button data-go="notes" onclick="show('notes')"><span class="ico">📌</span>Post-its</button>
-  <button data-go="agenda" onclick="show('agenda')"><span class="ico">📅</span>Agenda</button>
-  <button data-go="list" onclick="show('list')"><span class="ico">☑️</span>Listes</button>
-  <button data-go="tree" onclick="show('tree')"><span class="ico">🌳</span>Arbre</button>
-  <button data-go="inbox" onclick="show('inbox')"><span class="ico">📥</span>À trier<span id="badgeInbox" class="bdg"></span></button>
-</nav>
 
 <script>
 /* ============ DONNÉES ============ */
@@ -253,12 +295,10 @@ function newNote(text) {
 function setHint(msg) { document.getElementById('hint').textContent = msg; }
 
 /* ============ NAVIGATION ============ */
-const VIEWS = ['home', 'notes', 'agenda', 'list', 'tree', 'inbox'];
+const VIEWS = ['menu', 'home', 'notes', 'agenda', 'list', 'tree', 'inbox'];
 function show(v) {
-  VIEWS.forEach(n => {
-    document.getElementById('v-' + n).classList.toggle('on', n === v);
-    document.querySelector('.nav [data-go="' + n + '"]').classList.toggle('on', n === v);
-  });
+  VIEWS.forEach(n => document.getElementById('v-' + n).classList.toggle('on', n === v));
+  document.getElementById('backBtn').hidden = (v === 'menu');
   renderAll();
   window.scrollTo(0, 0);
 }
