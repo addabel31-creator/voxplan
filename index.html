@@ -21,9 +21,9 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #ffffff; color: var(--ink); font-family: var(--main); font-size: 16px; }
-  body { min-height: 100vh; padding: 0 0 24px; }
+  body { min-height: 100vh; padding: 0 0 96px; }
 
-  /* Écriture manuscrite : seulement sur ce que tu écris (post-its, agenda, listes, idées) */
+  /* Écriture manuscrite : seulement sur ce que tu écris */
   .hand { font-family: var(--hand); font-size: 1.2em; line-height: 1.2; }
   body.hand-off .hand { font-family: var(--main); font-size: 1em; line-height: 1.35; }
 
@@ -36,11 +36,14 @@
   .brand { font-weight: 800; font-size: 18px; color: var(--blue); }
   .top-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .btn-install { display: none; }
+  .btn-install.show { display: inline-block; }
 
   /* Vues */
   .view { display: none; padding: 18px 16px; }
   .view.on { display: block; }
-  h2 { font-size: 18px; margin-bottom: 12px; }
+  h2 { font-size: 20px; margin-bottom: 12px; }
+  h3 { font-size: 16px; margin: 16px 0 8px; }
   .empty { color: var(--muted); padding: 16px; text-align: center; font-size: 14px; }
 
   /* Champs et boutons */
@@ -49,13 +52,14 @@
   .in:focus { outline: 2px solid #bcd0f7; border-color: #bcd0f7; }
   .btn { background: var(--blue); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .btn:hover { background: #315fbc; }
-  .btn.ghost { background: #f1f4f9; color: var(--ink); border: 1px solid var(--line); }
-  .btn.ghost:hover { background: #e6ebf3; }
+  .btn.big { padding: 14px; font-size: 17px; width: 100%; }
   .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
   .chip:hover { background: var(--blue-soft); }
+  .form { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fafbfd; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; }
 
-  /* Accueil : micro */
-  .mic-wrap { text-align: center; padding: 8px 0 18px; }
+  /* Accueil : micro + grosses tuiles */
+  .mic-wrap { text-align: center; padding: 6px 0 16px; }
   .mic {
     width: 96px; height: 96px; border-radius: 50%; border: 0; cursor: pointer;
     background: var(--blue); color: #fff; font-size: 34px; line-height: 1;
@@ -66,9 +70,22 @@
   .mic-sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
   #result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--blue-soft); font-size: 14px; display: none; }
   #result.show { display: block; }
+  #result ul { margin: 8px 0 0 18px; }
+  #result li { margin: 3px 0; }
   #hint { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; min-height: 18px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  @media (min-width: 720px) { .tiles { grid-template-columns: 1fr 1fr 1fr; } }
+  .tile {
+    position: relative; border: 0; cursor: pointer; font: inherit; color: var(--fg);
+    background: var(--bg); border-radius: 22px; min-height: 150px; padding: 14px 10px 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04), 0 8px 18px rgba(15, 23, 42, 0.08);
+  }
+  .tile:active { transform: scale(0.98); }
+  .tile svg { width: 72px; height: 72px; }
+  .tile .tlab { font-size: 19px; font-weight: 700; }
 
-  /* Tableau : fond blanc, post-its pastel */
+  /* Tableau en liège clair : post-its pastel */
   .board {
     position: relative; height: 66vh; min-height: 440px; overflow: hidden; touch-action: none;
     background-color: #e4c49c; border: 10px solid #c79a68; border-radius: 16px;
@@ -88,22 +105,39 @@
   .note.lift { box-shadow: 0 14px 26px rgba(15, 23, 42, 0.2); cursor: grabbing; z-index: 5; }
   .note .t { flex: 1; word-break: break-word; }
   .note .x { align-self: flex-end; border: 0; background: transparent; color: #6b7280; cursor: pointer; font-size: 14px; padding: 2px 4px; }
-  .board .empty { position: absolute; left: 0; right: 0; top: 40%; }
+  .board .empty { position: absolute; left: 0; right: 0; top: 40%; color: #6b5a44; }
 
-  /* Listes d'éléments */
+  /* Agenda : calendrier */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head b { font-size: 17px; text-transform: capitalize; }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-week span { font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 0; }
+  .cal-day {
+    position: relative; border: 1px solid transparent; background: #fff; border-radius: 10px;
+    padding: 9px 0 12px; font: inherit; font-size: 15px; cursor: pointer; color: var(--ink);
+  }
+  .cal-day:hover { background: var(--blue-soft); }
+  .cal-day.today { border-color: var(--blue); font-weight: 700; }
+  .cal-day.sel { background: var(--blue); color: #fff; }
+  .cal-day .dot { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .cal-day.sel .dot { background: #fff; }
+  #dayTitle { font-size: 15px; margin: 16px 0 8px; color: var(--muted); }
+
+  /* Lignes */
   .row {
     display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px;
     border: 1px solid var(--line); border-radius: 12px; background: #fff;
   }
   .grow { flex: 1; min-width: 0; word-break: break-word; }
-  .hour { color: var(--blue); min-width: 52px; font-size: 15px; }
+  .when { font-size: 13px; color: var(--blue); font-weight: 600; }
+  .ev.fin .when, .ev.fin .ev-t { color: #9aa3b2; text-decoration: line-through; }
+  .ev-t { font-size: 17px; }
   .done { text-decoration: line-through; color: #9aa3b2; }
   .x { border: 0; background: transparent; color: #9aa3b2; cursor: pointer; font-size: 16px; padding: 4px; }
   .x:hover { color: #e35d5d; }
-  .row input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 auto; }
+  .row input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 auto; }
 
   /* Arbre d'idées */
-  .tnode { }
   .tcard {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     border: 1.5px solid #cfd9ea; border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: #fff;
@@ -121,95 +155,42 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .chips .x { margin-left: auto; }
 
-  /* Barre du bas */
+  /* Barre fixe du bas : toujours visible */
   .nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff;
     border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
   }
   .nav button {
-    background: none; border: 0; color: var(--muted); font: inherit; font-size: 11px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; cursor: pointer; position: relative;
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-radius: 10px; cursor: pointer; position: relative;
   }
-  .nav button .ico { font-size: 18px; line-height: 1; }
-  .nav button.on { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+  .nav button svg { width: 28px; height: 28px; }
+  .nav button.on { color: var(--blue); background: var(--blue-soft); }
   .bdg {
-    position: absolute; top: 2px; right: 14px; background: var(--blue); color: #fff; font-size: 10px; font-weight: 700;
+    position: absolute; top: 2px; right: 10px; background: #e35d5d; color: #fff; font-size: 10px; font-weight: 700;
     border-radius: 999px; padding: 1px 6px; min-width: 18px; text-align: center;
   }
-  .bdg:empty, .bdg[hidden] { display: none; }
-
-  .btn-install { display: none; }
-  .btn-install.show { display: inline-block; }
-  .back { font-size: 16px; padding: 10px 16px; }
-  .back[hidden] { display: none; }
-  .form { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fafbfd; }
-  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; }
-  .btn.big { padding: 14px; font-size: 17px; }
-
-  /* Accueil : 6 grosses tuiles */
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (min-width: 720px) { .tiles { grid-template-columns: 1fr 1fr 1fr; } }
-  .tile {
-    position: relative; border: 0; cursor: pointer; font: inherit; color: var(--fg);
-    background: var(--bg); border-radius: 22px; min-height: 178px; padding: 18px 12px 16px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04), 0 8px 18px rgba(15, 23, 42, 0.08);
-  }
-  .tile:active { transform: scale(0.98); }
-  .tile svg { width: 84px; height: 84px; }
-  .tile .tlab { font-size: 20px; font-weight: 700; }
-  .tile .bdg { top: 10px; right: 10px; font-size: 13px; padding: 2px 8px; }
+  .bdg:empty { display: none; }
 </style>
 </head>
-<body class="">
+<body>
 
 <header class="top">
   <div class="brand">VOXPLAN</div>
   <div class="top-right">
-    <button id="backBtn" class="btn ghost back" onclick="show('menu')" hidden>← Retour</button>
     <button id="installBtn" class="btn btn-install" onclick="install()">📲 Installer l’appli</button>
     <label class="switch"><input type="checkbox" id="handChk" checked onchange="toggleHand(this.checked)"> Écriture manuscrite</label>
   </div>
 </header>
 
-<!-- MENU : 6 grosses icônes -->
-<section id="v-menu" class="view on">
-  <div class="tiles">
-    <button class="tile" style="--bg:#fff3a3;--fg:#5c4a00;order:3" onclick="show('notes')">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 10h44v34L40 54H10z"/><path d="M40 54V44h14"/><path d="M18 24h28M18 32h16"/></svg>
-      <span class="tlab">Post-it</span>
-    </button>
-    <button class="tile" style="--bg:#dbe8ff;--fg:#1e3f8a;order:2" onclick="show('agenda')">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12M20 34h8M36 34h8M20 44h8"/></svg>
-      <span class="tlab">Agenda</span>
-    </button>
-    <button class="tile" style="--bg:#d4f5dc;--fg:#1d5c35;order:4" onclick="show('list')">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="16" rx="4"/><path d="M12 18l4 4 6-7"/><rect x="8" y="38" width="16" height="16" rx="4"/><path d="M30 18h26M30 46h26"/></svg>
-      <span class="tlab">Liste</span>
-    </button>
-    <button class="tile" style="--bg:#e9ddff;--fg:#4b2a8f;order:5" onclick="show('tree')">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="12" r="7"/><circle cx="14" cy="52" r="7"/><circle cx="50" cy="52" r="7"/><path d="M32 19v9M32 28H14v17M32 28h18v17"/></svg>
-      <span class="tlab">Arbre d’idées</span>
-    </button>
-    <button class="tile" style="--bg:#ffe3cc;--fg:#7a3a0c;order:6" onclick="show('inbox')">
-      <span id="badgeInbox" class="bdg"></span>
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36l7-22h34l7 22v16H8z"/><path d="M8 36h14l4 6h12l4-6h14"/><path d="M32 8v18M25 19l7 7 7-7"/></svg>
-      <span class="tlab">À trier</span>
-    </button>
-    <button class="tile" style="--bg:#3b6fd8;--fg:#ffffff;order:1" onclick="show('home')">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="8" width="16" height="30" rx="8"/><path d="M16 30a16 16 0 0 0 32 0M32 46v10M22 56h20"/></svg>
-      <span class="tlab">Accueil</span>
-    </button>
-  </div>
-</section>
-
-<!-- ACCUEIL : dictée + tri automatique -->
-<section id="v-home" class="view">
+<!-- ACCUEIL : dictée, tri automatique, raccourcis -->
+<section id="v-home" class="view on">
   <div class="mic-wrap">
     <button id="mic" class="mic" onclick="toggleMic()" aria-label="Parler">🎙</button>
     <div id="micTxt" class="mic-txt">Appuie et parle</div>
-    <div class="mic-sub">Ex. : « passer à la poste, puis récupérer mamie à 14h, idée cadeau »</div>
+    <div class="mic-sub">Ex. : « rendez-vous le 14 février à 14h45, acheter du pain, idée cadeau »</div>
   </div>
   <div class="bar">
     <input id="quickIn" class="in" type="text" placeholder="Ou écris ici, puis Entrée" onkeydown="if(event.key==='Enter')capture(this.value)">
@@ -217,6 +198,48 @@
   </div>
   <div id="result"></div>
   <div id="hint"></div>
+  <div class="tiles">
+    <button class="tile" style="--bg:#dbe8ff;--fg:#1e3f8a" onclick="show('agenda')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12M20 34h8M36 34h8M20 44h8"/></svg>
+      <span class="tlab">Agenda</span>
+    </button>
+    <button class="tile" style="--bg:#fff3a3;--fg:#5c4a00" onclick="show('notes')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 10h44v34L40 54H10z"/><path d="M40 54V44h14"/><path d="M18 24h28M18 32h16"/></svg>
+      <span class="tlab">Post-its</span>
+    </button>
+    <button class="tile" style="--bg:#d4f5dc;--fg:#1d5c35" onclick="show('list')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="16" rx="4"/><path d="M12 18l4 4 6-7"/><rect x="8" y="38" width="16" height="16" rx="4"/><path d="M30 18h26M30 46h26"/></svg>
+      <span class="tlab">Liste</span>
+    </button>
+    <button class="tile" style="--bg:#e9ddff;--fg:#4b2a8f" onclick="show('tree')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="12" r="7"/><circle cx="14" cy="52" r="7"/><circle cx="50" cy="52" r="7"/><path d="M32 19v9M32 28H14v17M32 28h18v17"/></svg>
+      <span class="tlab">Arbre d’idées</span>
+    </button>
+    <button class="tile" style="--bg:#ffe3cc;--fg:#7a3a0c" onclick="show('inbox')">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36l7-22h34l7 22v16H8z"/><path d="M8 36h14l4 6h12l4-6h14"/><path d="M32 8v18M25 19l7 7 7-7"/></svg>
+      <span class="tlab">À trier</span>
+    </button>
+  </div>
+</section>
+
+<!-- AGENDA : calendrier + liste dans l'ordre -->
+<section id="v-agenda" class="view">
+  <h2>Agenda</h2>
+  <div class="form">
+    <label>Quel jour ?<input id="evD" class="in" type="date"></label>
+    <label>Quelle heure ? <span style="font-weight:400;color:var(--muted)">(facultatif)</span><input id="evH" class="in" type="time"></label>
+    <label>Quoi ?<input id="evT" class="in hand" type="text" placeholder="Ex. : rendez-vous neurologue" onkeydown="if(event.key==='Enter')addEvent()"></label>
+    <button class="btn big" onclick="addEvent()">Enregistrer le rendez-vous</button>
+  </div>
+  <div class="cal-head">
+    <button class="chip" onclick="moveMonth(-1)">‹ Mois précédent</button>
+    <b id="calTitle"></b>
+    <button class="chip" onclick="moveMonth(1)">Mois suivant ›</button>
+  </div>
+  <div class="cal-week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+  <div id="calGrid" class="cal-grid"></div>
+  <h3 id="dayTitle"></h3>
+  <div id="agendaList"></div>
 </section>
 
 <!-- POST-ITS -->
@@ -227,17 +250,6 @@
     <button class="btn" onclick="addNoteFromInput()">+ Coller</button>
   </div>
   <div id="board" class="board"></div>
-</section>
-
-<!-- AGENDA -->
-<section id="v-agenda" class="view">
-  <h2>Agenda</h2>
-  <div class="form">
-    <label>Quelle heure ?<input id="evH" class="in" type="time"></label>
-    <label>Quoi ?<input id="evT" class="in hand" type="text" placeholder="Ex. : récupérer mamie" onkeydown="if(event.key==='Enter')addEvent()"></label>
-    <button class="btn big" onclick="addEvent()">Enregistrer le rendez-vous</button>
-  </div>
-  <div id="agendaList"></div>
 </section>
 
 <!-- LISTES -->
@@ -270,18 +282,53 @@
   <div id="inboxList"></div>
 </section>
 
+<!-- BARRE FIXE DU BAS : toujours visible -->
+<nav class="nav">
+  <button data-go="home" class="on" onclick="show('home')">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="8" width="16" height="30" rx="8"/><path d="M16 30a16 16 0 0 0 32 0M32 46v10M22 56h20"/></svg>
+    Accueil
+  </button>
+  <button data-go="agenda" onclick="show('agenda')">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12M20 34h8M36 34h8M20 44h8"/></svg>
+    Agenda
+  </button>
+  <button data-go="notes" onclick="show('notes')">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 10h44v34L40 54H10z"/><path d="M40 54V44h14"/><path d="M18 24h28M18 32h16"/></svg>
+    Post-its
+  </button>
+  <button data-go="list" onclick="show('list')">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="16" rx="4"/><path d="M12 18l4 4 6-7"/><rect x="8" y="38" width="16" height="16" rx="4"/><path d="M30 18h26M30 46h26"/></svg>
+    Listes
+  </button>
+  <button data-go="tree" onclick="show('tree')">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="12" r="7"/><circle cx="14" cy="52" r="7"/><circle cx="50" cy="52" r="7"/><path d="M32 19v9M32 28H14v17M32 28h18v17"/></svg>
+    Arbre
+  </button>
+  <button data-go="inbox" onclick="show('inbox')">
+    <span id="badgeInbox" class="bdg"></span>
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36l7-22h34l7 22v16H8z"/><path d="M8 36h14l4 6h12l4-6h14"/><path d="M32 8v18M25 19l7 7 7-7"/></svg>
+    À trier
+  </button>
+</nav>
 
 <script>
 /* ============ DONNÉES ============ */
 const KEY = 'voxplan_v3';
 const COLORS = ['#fff3a3', '#ffd6e7', '#d4f5dc', '#d3e8ff'];
 let S = load();
+let current = 'home';
+let selDay = null;
+let calMonth = new Date(); calMonth.setDate(1);
 
 function load() {
   const empty = { notes: [], agenda: [], list: [], tree: [], inbox: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    return (s && typeof s === 'object') ? Object.assign(empty, s) : empty;
+    if (!s || typeof s !== 'object') return empty;
+    const o = Object.assign(empty, s);
+    // Anciens rendez-vous (heure seule) : on garde l'heure, sans date
+    o.agenda = o.agenda.map(e => ({ id: e.id, title: e.title, date: e.date || '', time: e.time || e.hour || '', done: !!e.done }));
+    return o;
   } catch (e) { return empty; }
 }
 function save() {
@@ -297,11 +344,72 @@ function newNote(text) {
 }
 function setHint(msg) { document.getElementById('hint').textContent = msg; }
 
+/* ============ DATES ============ */
+const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+function iso(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function todayISO() { return iso(new Date()); }
+function addDays(n) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); }
+function noAccent(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function fmtDay(k) {
+  const s = new Date(k + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function whenLabel(e) {
+  let s = e.date ? fmtDay(e.date) : 'Sans date';
+  if (e.time) s += ' à ' + e.time.replace(':', 'h');
+  else if (e.date) s += ' · toute la journée';
+  return s;
+}
+
+// Comprend « 14 février à 2h45 de l'après-midi », « demain », « dans 3 jours », « tout à l'heure », « lundi »…
+function parseWhen(p) {
+  const t = noAccent(p);
+  let date = '', time = '', m;
+  const now = new Date();
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if ((m = t.match(/\b(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)(?:\s+(\d{4}))?\b/))) {
+    const y = m[3] ? +m[3] : now.getFullYear();
+    const d = new Date(y, MOIS.indexOf(m[2]), +m[1], 12);
+    if (!m[3] && d < today0) d.setFullYear(y + 1);
+    date = iso(d);
+  } else if (/aujourd.?hui|tout a l.?heure|ce soir|ce matin|cet apres-midi/.test(t)) {
+    date = todayISO();
+  } else if (/apres-demain/.test(t)) {
+    date = addDays(2);
+  } else if (/\bdemain\b/.test(t)) {
+    date = addDays(1);
+  } else if ((m = t.match(/dans (\d+) jours?/))) {
+    date = addDays(+m[1]);
+  } else if (/dans une semaine/.test(t)) {
+    date = addDays(7);
+  } else if ((m = t.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/))) {
+    const d = new Date(); d.setHours(12, 0, 0, 0);
+    let diff = (JOURS.indexOf(m[1]) - d.getDay() + 7) % 7;
+    if (diff === 0) diff = 7;
+    d.setDate(d.getDate() + diff);
+    date = iso(d);
+  }
+  if ((m = t.match(/\b(\d{1,2})\s*(?:h|:)\s*(\d{0,2})\b/))) {
+    let h = +m[1];
+    const mi = m[2] ? +m[2] : 0;
+    if (/apres-midi|soir/.test(t) && h < 12) h += 12;
+    if (/matin/.test(t) && h === 12) h = 0;
+    time = String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+  } else if (/\bmidi\b/.test(t)) {
+    time = '12:00';
+  }
+  return { date, time };
+}
+
 /* ============ NAVIGATION ============ */
-const VIEWS = ['menu', 'home', 'notes', 'agenda', 'list', 'tree', 'inbox'];
+const VIEWS = ['home', 'notes', 'agenda', 'list', 'tree', 'inbox'];
 function show(v) {
+  current = v;
   VIEWS.forEach(n => document.getElementById('v-' + n).classList.toggle('on', n === v));
-  document.getElementById('backBtn').hidden = (v === 'menu');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   renderAll();
   window.scrollTo(0, 0);
 }
@@ -327,26 +435,29 @@ function capture(raw) {
   const txt = (raw || '').trim();
   if (!txt) return;
   const parts = txt.split(/\b(?:puis|ensuite|et surtout|et)\b|,/i).map(s => s.trim()).filter(Boolean);
-  const count = { notes: 0, agenda: 0, list: 0, inbox: 0 };
+  const lines = [];
   parts.forEach(p => {
     const label = p.charAt(0).toUpperCase() + p.slice(1);
-    const hm = p.match(/\b(\d{1,2})\s*[hH:]\s*(\d{0,2})\b/);
-    if (hm) {
-      const hh = hm[1].padStart(2, '0');
-      const mm = (hm[2] || '00').padStart(2, '0');
-      S.agenda.push({ id: uid(), hour: hh + ':' + mm, title: label }); count.agenda++;
+    const when = parseWhen(p);
+    if (when.date || when.time) {
+      const ev = { id: uid(), date: when.date || todayISO(), time: when.time, title: label, done: false };
+      S.agenda.push(ev);
+      lines.push('📅 <b>' + esc(whenLabel(ev)) + '</b> — ' + esc(label));
     } else if (/idée/i.test(p)) {
-      S.notes.push(newNote(label)); count.notes++;
-    } else if (/\b(acheter|courses|faut|je veux|liste)\b/i.test(p)) {
-      S.list.push({ id: uid(), text: label, done: false }); count.list++;
+      S.notes.push(newNote(label));
+      lines.push('📌 Post-it — ' + esc(label));
+    } else if (/\b(acheter|courses|faut|je dois|je veux|liste)\b/i.test(p)) {
+      S.list.push({ id: uid(), text: label, done: false });
+      lines.push('☑️ Liste — ' + esc(label));
     } else {
-      S.inbox.push({ id: uid(), text: label }); count.inbox++;
+      S.inbox.push({ id: uid(), text: label });
+      lines.push('📥 À trier — ' + esc(label));
     }
   });
   save();
   document.getElementById('quickIn').value = '';
   const r = document.getElementById('result');
-  r.innerHTML = '<b>' + parts.length + ' élément(s) rangé(s)</b> : ' + count.agenda + ' agenda · ' + count.notes + ' post-it · ' + count.list + ' liste · ' + count.inbox + ' à trier';
+  r.innerHTML = '<b>' + parts.length + ' élément(s) rangé(s) :</b><ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul>';
   r.classList.add('show');
   renderAll();
 }
@@ -431,20 +542,73 @@ function bindDrag(el, n) {
 }
 
 /* ============ AGENDA ============ */
+function moveMonth(n) {
+  calMonth.setMonth(calMonth.getMonth() + n);
+  renderAgenda();
+}
+function pickDay(k) {
+  selDay = (selDay === k) ? null : k;
+  renderAgenda();
+}
 function addEvent() {
+  const d = document.getElementById('evD').value || todayISO();
   const h = document.getElementById('evH').value;
   const t = document.getElementById('evT').value.trim();
-  if (!t) return;
-  S.agenda.push({ id: uid(), hour: h, title: t });
+  if (!t) { document.getElementById('evT').focus(); return; }
+  S.agenda.push({ id: uid(), date: d, time: h, title: t, done: false });
   document.getElementById('evT').value = '';
+  document.getElementById('evH').value = '';
   save(); renderAgenda();
 }
+function isPast(e) {
+  if (!e.date) return false;
+  return new Date(e.date + 'T' + (e.time || '23:59') + ':00') < new Date();
+}
+function toggleEv(id) {
+  const e = S.agenda.find(x => x.id === id);
+  if (e) { e.done = !e.done; save(); renderAgenda(); }
+}
+function evRow(e) {
+  const passed = isPast(e);
+  const fin = e.done || passed;
+  return '<div class="row ev' + (fin ? ' fin' : '') + '">' +
+    '<input type="checkbox" ' + (e.done ? 'checked' : '') + ' onchange="toggleEv(\'' + e.id + '\')" aria-label="Fait">' +
+    '<div class="grow"><div class="when">' + esc(whenLabel(e)) + (passed && !e.done ? ' · passé' : '') + '</div>' +
+    '<div class="ev-t hand">' + esc(e.title) + '</div></div>' +
+    '<button class="x" onclick="delItem(\'agenda\',\'' + e.id + '\')" aria-label="Supprimer">✕</button></div>';
+}
 function renderAgenda() {
-  const el = document.getElementById('agendaList');
-  const items = [...S.agenda].sort((a, b) => (a.hour || '99:99').localeCompare(b.hour || '99:99'));
-  el.innerHTML = items.length
-    ? items.map(e => '<div class="row"><b class="hour">' + esc(e.hour || '—') + '</b><span class="grow hand">' + esc(e.title) + '</span><button class="x" onclick="delItem(\'agenda\',\'' + e.id + '\')">✕</button></div>').join('')
-    : '<p class="empty">Aucun rendez-vous pour l’instant. Remplis les deux cases ci-dessus, puis touche « Enregistrer le rendez-vous ».</p>';
+  // Calendrier
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  document.getElementById('calTitle').textContent = calMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const counts = {};
+  S.agenda.forEach(e => { if (e.date) counts[e.date] = (counts[e.date] || 0) + 1; });
+  const today = todayISO();
+  let html = '';
+  for (let i = 0; i < offset; i++) html += '<span></span>';
+  for (let d = 1; d <= days; d++) {
+    const k = iso(new Date(y, m, d));
+    const cls = ['cal-day'];
+    if (k === today) cls.push('today');
+    if (k === selDay) cls.push('sel');
+    html += '<button class="' + cls.join(' ') + '" onclick="pickDay(\'' + k + '\')">' + d + (counts[k] ? '<i class="dot"></i>' : '') + '</button>';
+  }
+  document.getElementById('calGrid').innerHTML = html;
+
+  // Liste dans l'ordre chronologique
+  const items = S.agenda
+    .filter(e => !selDay || e.date === selDay)
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  document.getElementById('dayTitle').textContent = selDay
+    ? fmtDay(selDay) + ' — touche ce jour à nouveau pour voir tout'
+    : 'Tous les rendez-vous, dans l’ordre (touche un jour du calendrier pour le filtrer)';
+  document.getElementById('agendaList').innerHTML = items.length
+    ? items.map(evRow).join('')
+    : '<p class="empty">' + (selDay ? 'Rien ce jour-là.' : 'Aucun rendez-vous pour l’instant. Remplis le formulaire ci-dessus, ou dis-le sur l’accueil.') + '</p>';
+  const dInput = document.getElementById('evD');
+  if (!dInput.value) dInput.value = today;
 }
 
 /* ============ LISTES ============ */
@@ -480,8 +644,7 @@ function addRoot() {
   const i = document.getElementById('treeIn');
   const t = i.value.trim();
   if (!t) return;
-  const n = { id: uid(), text: t, children: [] };
-  S.tree.push(n);
+  S.tree.push({ id: uid(), text: t, children: [] });
   i.value = '';
   save(); renderTree();
 }
@@ -538,7 +701,7 @@ function addInbox() {
 }
 function route(text, dest) {
   if (dest === 'notes') S.notes.push(newNote(text));
-  else if (dest === 'agenda') S.agenda.push({ id: uid(), hour: '', title: text });
+  else if (dest === 'agenda') S.agenda.push({ id: uid(), date: todayISO(), time: '', title: text, done: false });
   else if (dest === 'list') S.list.push({ id: uid(), text: text, done: false });
   else if (dest === 'tree') S.tree.push({ id: uid(), text: text, children: [] });
 }
@@ -604,6 +767,7 @@ const handOn = localStorage.getItem('voxplan_hand') !== '0';
 document.getElementById('handChk').checked = handOn;
 document.body.classList.toggle('hand-off', !handOn);
 renderAll();
+setInterval(() => { if (current === 'agenda') renderAgenda(); }, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
