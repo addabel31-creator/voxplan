@@ -1,16 +1,1 @@
-{
-  "name": "VOXPLAN",
-  "short_name": "VOXPLAN",
-  "description": "Capture vocale et manuelle, hors ligne, sans IA",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#3b6fd8",
-  "lang": "fr",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
-  ]
-}
+{"background_color":"#faf6ef","description":"Deuxième cerveau vocal : dictez en vrac, Voxplan trie en post-its, listes, rendez-vous et arbres d'idées. Hors ligne.","display":"standalone","icons":[{"sizes":"192x192","src":"icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icon-512.png","type":"image/png"},{"sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"fr","name":"Voxplan","scope":".","short_name":"Voxplan","start_url":".","theme_color":"#7a4a21"}
