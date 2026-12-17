@@ -151,3 +151,37 @@ th,td{border:1px solid var(--border);padding:.45rem;text-align:left}
 .tab .tab-label{font-size:.69rem;font-weight:800;line-height:1;color:var(--dim)}
 .tab.active .tab-label{color:var(--lc)}
 .count{position:absolute;top:-.35rem;right:-.35rem;background:var(--coral);color:#fff;border-radius:999px;padding:.1rem .4rem;font-size:.63rem;font-weight:800;line-height:1.2;box-shadow:0 0 0 2px var(--surface)}
+
+/* --- Correction captures 2026-12-17 : aucun style navigateur, aucun mélange cache --- */
+button,input,textarea,select{appearance:none;-webkit-appearance:none;border-radius:0}
+button{border:0;background:none;color:inherit}
+input,textarea,select{border:1px solid var(--border);background:var(--surface)}
+svg{display:block}
+.app-head{display:flex;align-items:center;gap:.65rem;max-width:48rem;margin:0 auto;padding:1rem 1rem 0}
+.app-head .logo{width:2.6rem;height:2.6rem;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.app-head .logo svg{width:1.4rem;height:1.4rem}
+.app-head strong{font-size:1.25rem;font-weight:800;line-height:1.1;display:block}
+.app-head small{color:var(--dim);font-size:.85rem;font-weight:600;display:block;margin-top:.1rem}
+.hero{font-size:2.35rem;line-height:1.12;letter-spacing:-.01em}
+.page-title{font-size:2.2rem;line-height:1.12}
+.intro{font-size:1.02rem}
+main{padding-top:1.1rem;padding-bottom:9.5rem}
+.mic-card textarea{display:block;width:100%;min-height:6.5rem;font-size:1rem}
+.dictee-label{color:#fff}
+.understand{background:var(--yellow);color:#16233a;min-height:3.2rem;font-size:1rem}
+.understand:disabled{opacity:.55}
+.add-row{flex-wrap:nowrap}
+.add-row input{min-width:0;flex:1 1 auto}
+.add-row select{flex:0 1 auto;max-width:42%}
+.pill-btn{min-height:2.9rem;white-space:nowrap}
+#panel-arbre .add-row{flex-wrap:wrap}
+#panel-arbre .add-row input{flex:1 1 55%}
+.board{min-height:14rem}
+.board .empty{align-self:center}
+.app-foot{max-width:48rem;margin:0 auto;padding:0 1rem 9.5rem;color:var(--dim);font-size:.8rem;text-align:center}
+.tabs{left:.6rem;right:.6rem;bottom:calc(.6rem + env(safe-area-inset-bottom));border:1px solid var(--border);border-radius:1.4rem;box-shadow:0 10px 30px rgba(10,17,32,.18);padding:.35rem .2rem;background:var(--surface)}
+.tab{min-width:0;padding:.35rem 0}
+.tab .picto{width:2.7rem;height:2.1rem;background:#eef2f7;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.tab.active .picto{background:var(--c);color:#fff}
+.tab .tab-label{white-space:nowrap;font-size:.64rem}
+@media(max-width:380px){.tab .tab-label{font-size:.58rem}.tab .picto{width:2.3rem}}

@@ -240,7 +240,8 @@ function init(){
   $('#new-list').onclick=()=>{state.lists.push({id:uid(),name:'Courses',items:[]});save();render();};
   $('#new-tree').onclick=()=>{const v=$('#tree-input').value.trim();if(v){state.trees.push({id:uid(),title:cap(clean(v)),mode:$('#tree-mode').value,branches:[],best:null});$('#tree-input').value='';save();render();}};
   render();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=20261217-1617').then(r=>r.update()).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('voxplan-reloaded')){sessionStorage.setItem('voxplan-reloaded','1');location.reload();}});}
 }
 document.addEventListener('DOMContentLoaded',init);
 }
