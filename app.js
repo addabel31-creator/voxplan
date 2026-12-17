@@ -37,8 +37,8 @@ function classify(text){
       out.push({type:'list',name:'Courses',items:items.map(cap)});continue;
     }
     if(/\brendez-vous\b|\brdv\b/i.test(seg)||/\b(dentiste|médecin|docteur|réunion|entretien)\b/i.test(seg)&&w.time){
-      const title=cap(clean(w.text.replace(/^j'ai\s+/i,'').replace(/^rendez-vous\s+(chez\s+)?/i,'').replace(/^(chez\s+)/,'')))||'Rendez-vous';
-      out.push({type:'event',title:title==='Rendez-vous'?'Rendez-vous':cap('Rendez-vous '+(title.replace(/^le |^la /,'').toLowerCase())),day:w.day||'today',time:w.time});continue;
+      const rest=clean(w.text.replace(/^j'ai\s+/i,'').replace(/^rendez-vous\s*/i,''));
+      out.push({type:'event',title:rest?cap('Rendez-vous '+rest):'Rendez-vous',day:w.day||'today',time:w.time});continue;
     }
     if(/\barbre\b|\bidée\s*:/i.test(seg)||/\bpartir en vacances\b/i.test(seg)){
       out.push({type:'tree',title:cap(clean(w.text.replace(/^arbre\s*:?\s*/i,'')))});continue;
@@ -55,7 +55,7 @@ if(typeof module!=='undefined')module.exports={classify,segmentTasks,splitPostit
 
 if(typeof document!=='undefined'){
 /* ---------- État local ---------- */
-const KEY='voxplan-v2';
+const KEY='voxplan-v2'; /* mêmes clés que la version téléphone : aucune donnée écrasée */
 let state={postits:[],lists:[],events:[],trees:[],inbox:[],sound:true};
 try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const TODAY_ISO=new Date().toLocaleDateString('en-CA');
@@ -94,30 +94,31 @@ function postitHTML(p){
     </div></article>`;
 }
 function render(){
-  $('#board').innerHTML=state.postits.length?state.postits.map(postitHTML).join(''):'<p class="empty">Aucun post-it. Dictez : « ranger ma chambre, ensuite chercher les enfants à 14 heures ».</p>';
+  $('#board').innerHTML=state.postits.length?state.postits.map(postitHTML).join(''):'<p class="empty">Aucun post-it pour aujourd’hui. Dicte ou écris tes choses à faire du jour, elles se colleront ici.</p>';
   const remaining=state.postits.filter(p=>!p.done).length;
   $('#badge-postits').textContent=remaining||'';$('#badge-postits').style.display=remaining?'inline-block':'none';
   $('#lists').innerHTML=state.lists.length?state.lists.map(l=>{
     const left=l.items.filter(i=>!i.done).length;
-    return `<section class="card"><h3>${esc(l.name)}</h3><p class="muted">${left?`Plus que ${left} à prendre`:'Tout est pris ✓'}</p>
+    const pct=l.items.length?Math.round((l.items.length-left)/l.items.length*100):0;
+    return `<section class="card"><h3>${esc(l.name)}</h3><div class="progress"><i style="width:${pct}%"></i></div><p class="muted">${left?`Plus que ${left} à prendre`:'Tout est pris ✓'}</p>
     ${l.items.map(i=>`<label class="item ${i.done?'done':''}"><input type="checkbox" data-act="toggle-item" data-list="${l.id}" data-id="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span>${i.done?'<em class="fait">Fait</em>':''}</label>`).join('')}
-    <div class="row"><input placeholder="Ajouter…" data-add-item="${l.id}"><button data-act="del-list" data-id="${l.id}">Supprimer la liste</button></div></section>`;
-  }).join(''):'<p class="empty">Aucune liste. Dictez vos courses en vrac.</p>';
-  $('#events').innerHTML=state.events.length?[...state.events].sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time)).map(e=>
-    `<section class="card row between"><div><strong>${esc(e.title)}</strong><div class="muted">${esc(dayLabel(e.day))}${e.time?' · '+e.time.replace(':','h'):''}</div></div><button data-act="del-event" data-id="${e.id}">✕</button></section>`).join('')
-    :'<p class="empty">Aucun rendez-vous. Dictez : « rendez-vous chez le dentiste mardi prochain à 14h30 ».</p>';
-  $('#trees').innerHTML=state.trees.length?state.trees.map(t=>`<section class="card"><h3>🌳 ${esc(t.title)}</h3><p class="muted">${t.mode==='comparer'?'Comparer les possibilités face à face, puis retenir la meilleure.':'Faire évoluer : possibilités, chemin, idée finale.'}</p>${t.best?`<p class="ok">🏆 ${t.mode==='comparer'?'La meilleure':'Idée finale'} : ${esc((t.branches.find(b=>b.id===t.best)||{}).title||'')}</p>`:''}
+    <div class="row"><input placeholder="Ajouter…" data-add-item="${l.id}"><button class="ghost" data-act="del-list" data-id="${l.id}">Supprimer la liste</button></div></section>`;
+  }).join(''):'<p class="empty">Aucune liste. Dicte tes courses en vrac, une ligne par produit.</p>';
+  $('#events').innerHTML=state.events.length?[...state.events].sort((a,b)=>(a.day+(a.time||'')).localeCompare(b.day+(b.time||''))).map(e=>
+    `<section class="card event"><div class="when"><b>${e.time?e.time.replace(':','h'):'—'}</b><small>${esc(dayLabel(e.day))}</small></div><div class="what"><strong>${esc(e.title)}</strong><span class="muted">${esc(dayLabel(e.day))}${e.time?' à '+e.time.replace(':','h'):''}</span></div><button class="ghost" data-act="del-event" data-id="${e.id}" aria-label="Supprimer">✕</button></section>`).join('')
+    :'<p class="empty">Aucun rendez-vous. Dicte un rendez-vous avec son jour et son heure, il se rangera ici.</p>';
+  $('#trees').innerHTML=state.trees.length?state.trees.map(t=>`<section class="card"><h3>${esc(t.title)}</h3><p class="muted">${t.mode==='comparer'?'Comparer les possibilités face à face, puis retenir la meilleure.':'Faire évoluer : possibilités, chemin, idée finale.'}</p>${t.best?`<p class="best-banner">${t.mode==='comparer'?'La meilleure':'Idée finale'} : ${esc((t.branches.find(b=>b.id===t.best)||{}).title||'')}</p>`:''}
     ${t.branches.map(b=>`<div class="branch"><strong>${esc(b.title)}</strong>
       <div class="grid">
       ${['cost','delay','pros','risks'].map((k,i)=>`<label>${['Coût','Délai','Avantage','Risque'][i]}<input data-branch="${t.id}|${b.id}|${k}" value="${esc(b[k]||'')}" placeholder="—"></label>`).join('')}
-      </div><button data-act="best-branch" data-id="${t.id}|${b.id}">${t.mode==='comparer'?'La meilleure':'Idée finale'}</button> <button data-act="del-branch" data-id="${t.id}|${b.id}">Retirer</button></div>`).join('')}
+      </div><button class="ghost" data-act="best-branch" data-id="${t.id}|${b.id}">${t.mode==='comparer'?'La meilleure':'Idée finale'}</button> <button class="ghost" data-act="del-branch" data-id="${t.id}|${b.id}">Retirer</button></div>`).join('')}
     ${t.branches.length>1?`<h4>Versions comparées</h4><table><tr><th></th>${t.branches.map(b=>`<th>${esc(b.title)}</th>`).join('')}</tr>
       ${[['cost','Coût'],['delay','Délai'],['pros','Avantage'],['risks','Risque']].map(([k,l])=>`<tr><th>${l}</th>${t.branches.map(b=>`<td>${esc(b[k]||'—')}</td>`).join('')}</tr>`).join('')}</table>`:''}
-    <div class="row"><input placeholder="Nouvelle possibilité" data-add-branch="${t.id}"><button data-act="del-tree" data-id="${t.id}">Supprimer l’arbre</button></div></section>`).join('')
+    <div class="row"><input placeholder="Nouvelle possibilité" data-add-branch="${t.id}"><button class="ghost" data-act="del-tree" data-id="${t.id}">Supprimer l’arbre</button></div></section>`).join('')
     :'<p class="empty">Aucune idée pour le moment. Écrivez votre idée de départ ci-dessus.</p>';
-  $('#inbox').innerHTML=state.inbox.length?state.inbox.map(x=>`<section class="card row between"><span>${esc(x.text)}</span><span class="row"><button data-act="inbox-postit" data-id="${x.id}">Post-it</button><button data-act="del-inbox" data-id="${x.id}">✕</button></span></section>`).join('')
+  $('#inbox').innerHTML=state.inbox.length?state.inbox.map(x=>`<section class="card row between"><span>${esc(x.text)}</span><span class="row"><button class="ghost" data-act="inbox-postit" data-id="${x.id}">Post-it</button><button class="ghost" data-act="del-inbox" data-id="${x.id}">✕</button></span></section>`).join('')
     :'<p class="empty">Rien à trier. Tout est rangé ✓</p>';
-  $('#sound-btn').textContent=state.sound?'🔊 Son':'🔇 Son coupé';
+  $('#sound-btn').textContent=state.sound?'Son papier : oui':'Son papier : non';
 }
 
 /* ---------- Aperçu J'ai compris ---------- */
@@ -125,8 +126,8 @@ let proposals=[];
 const TYPE_LABEL={postit:'📌 Post-it',list:'🛒 Liste',event:'📅 Rendez-vous',tree:'🌳 Arbre d’idées',inbox:'❓ À trier'};
 function showProposals(list){
   proposals=list;
-  $('#proposals').innerHTML=list.length?`<h3>J’ai compris</h3>`+list.map((p,i)=>`<section class="card proposal">
-    <strong>${TYPE_LABEL[p.type]}</strong>
+  $('#proposals').innerHTML=list.length?`<h3 class="understood">J’ai compris</h3><p class="muted">Vérifie, corrige si besoin, puis je range.</p>`+list.map((p,i)=>`<section class="card proposal">
+    <div class="type">${TYPE_LABEL[p.type]}</div>
     ${p.type==='list'?`<input data-prop="${i}|name" value="${esc(p.name)}"><textarea data-prop="${i}|items" rows="${p.items.length}">${esc(p.items.join('\n'))}</textarea>`
       :`<input data-prop="${i}|title" value="${esc(p.title||p.text||'')}">`}
     ${(p.type==='postit'||p.type==='event')?`<div class="row"><select data-prop="${i}|day">
@@ -134,8 +135,8 @@ function showProposals(list){
       <option value="tomorrow" ${p.day==='tomorrow'?'selected':''}>Demain</option>
       ${p.day&&p.day!=='today'&&p.day!=='tomorrow'?`<option value="${p.day}" selected>${dayLabel(p.day)}</option>`:''}</select>
       <input type="time" data-prop="${i}|time" value="${p.time||''}"></div>`:''}
-    <button data-act="drop-prop" data-id="${i}">Retirer</button></section>`).join('')
-    +`<div class="row"><button class="primary" data-act="confirm">C’est bon, range tout</button><button data-act="cancel-props">Annuler</button></div>`
+    <button class="ghost" data-act="drop-prop" data-id="${i}">Retirer</button></section>`).join('')
+    +`<div class="confirm-row"><button class="primary" data-act="confirm">C’est bon, range tout</button><button class="ghost" data-act="cancel-props">Annuler</button></div>`
     :'<p class="empty">Je n’ai rien compris, réessayez autrement.</p>';
   $('#proposals').scrollIntoView({behavior:'smooth'});
 }
@@ -204,8 +205,10 @@ function dictate(target){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){alert('La dictée vocale n’est pas disponible dans ce navigateur. Utilisez le micro du clavier.');target.focus();return;}
   const r=new SR();r.lang='fr-FR';r.interimResults=true;
+  const micBtn=$('#mic');micBtn.classList.add('listening');
+  r.onend=()=>micBtn.classList.remove('listening');
   r.onresult=e=>{target.value=[...e.results].map(x=>x[0].transcript).join(' ');};
-  r.onerror=()=>alert('Dictée interrompue. Réessayez ou utilisez le micro du clavier.');
+  r.onerror=()=>{micBtn.classList.remove('listening');alert('Dictée interrompue. Réessayez ou utilisez le micro du clavier.');};
   r.start();
 }
 function init(){
