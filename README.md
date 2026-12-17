@@ -1,12 +1,13 @@
-# Voxplan — version fidèle
+# Voxplan
 
-Reconstruction fidèle, écran par écran, de la version Voxplan présentée et validée dans Muse :
-« Dicte en vrac, je range tout seul. », carte micro sombre/orange, navigation basse
-6 pictogrammes icône + nom (Dicter, Agenda, Listes, Post-its, Arbre, À trier).
+Deuxième cerveau vocal, hors ligne et installable (PWA).
 
-- Dictée en vrac triée localement, aperçu « J'ai compris » avant enregistrement.
-- Post-its : aujourd'hui seulement, effacés le lendemain ; demain ou rendez-vous explicite → agenda.
-- Listes rayables au caddie, arbre « Exprimez vos idées » (évoluer / comparer).
-- Données en localStorage sur le téléphone uniquement (mêmes clés `voxplan-v2` que la version
-  précédemment publiée : aucune donnée écrasée au remplacement).
-- PWA installable, hors ligne après première ouverture. Dictée selon navigateur/téléphone.
+Dictez en vrac : Voxplan découpe et trie en post-its pense-bête du jour,
+listes de courses à rayer, rendez-vous et arbres d'idées, avec un aperçu
+« J'ai compris » à confirmer avant rangement.
+
+- Aucun serveur, aucun compte : les données restent dans le téléphone (localStorage).
+- Hors ligne après la première ouverture (service worker).
+- Installation : ouvrir la page dans Chrome Android, menu ⋮, « Ajouter à l'écran d'accueil » / « Installer l'application ».
+- La dictée utilise la reconnaissance vocale du navigateur quand elle existe ;
+  sinon, le micro du clavier fonctionne partout.

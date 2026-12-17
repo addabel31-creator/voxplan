@@ -37,8 +37,8 @@ function classify(text){
       out.push({type:'list',name:'Courses',items:items.map(cap)});continue;
     }
     if(/\brendez-vous\b|\brdv\b/i.test(seg)||/\b(dentiste|médecin|docteur|réunion|entretien)\b/i.test(seg)&&w.time){
-      const rest=clean(w.text.replace(/^j'ai\s+/i,'').replace(/^rendez-vous\s*/i,''));
-      out.push({type:'event',title:rest?cap('Rendez-vous '+rest):'Rendez-vous',day:w.day||'today',time:w.time});continue;
+      const title=cap(clean(w.text.replace(/^j'ai\s+/i,'').replace(/^rendez-vous\s+(chez\s+)?/i,'').replace(/^(chez\s+)/,'')))||'Rendez-vous';
+      out.push({type:'event',title:title==='Rendez-vous'?'Rendez-vous':cap('Rendez-vous '+(title.replace(/^le |^la /,'').toLowerCase())),day:w.day||'today',time:w.time});continue;
     }
     if(/\barbre\b|\bidée\s*:/i.test(seg)||/\bpartir en vacances\b/i.test(seg)){
       out.push({type:'tree',title:cap(clean(w.text.replace(/^arbre\s*:?\s*/i,'')))});continue;
@@ -55,7 +55,7 @@ if(typeof module!=='undefined')module.exports={classify,segmentTasks,splitPostit
 
 if(typeof document!=='undefined'){
 /* ---------- État local ---------- */
-const KEY='voxplan-v2'; /* mêmes clés que la version téléphone : aucune donnée écrasée */
+const KEY='voxplan-v2';
 let state={postits:[],lists:[],events:[],trees:[],inbox:[],sound:true};
 try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const TODAY_ISO=new Date().toLocaleDateString('en-CA');
@@ -85,49 +85,60 @@ function paperSound(up=true){
 function postitHTML(p){
   const long=p.title.length>60||splitPostit(p.title).length>1;
   return `<article class="postit ${p.done?'done':''}" style="background:${p.color}">
-    <p>${esc(p.title)}</p>
+    <p class="hand">${esc(p.title)}</p>
     ${(p.day||p.time)?`<span class="badge">${esc(dayLabel(p.day))}${p.time?' · '+p.time.replace(':','h'):''}</span>`:''}
-    <div class="row">
+    <div class="actions">
       <button data-act="toggle-postit" data-id="${p.id}">${p.done?'Rouvrir':'Fait'}</button>
       ${long&&!p.done?`<button data-act="split-postit" data-id="${p.id}">Découper en plusieurs post-its</button>`:''}
       <button data-act="del-postit" data-id="${p.id}" aria-label="Décoller">✕</button>
     </div></article>`;
 }
 function render(){
-  $('#board').innerHTML=state.postits.length?state.postits.map(postitHTML).join(''):'<p class="empty">Aucun post-it pour aujourd’hui. Dicte ou écris tes choses à faire du jour, elles se colleront ici.</p>';
-  const remaining=state.postits.filter(p=>!p.done).length;
-  $('#badge-postits').textContent=remaining||'';$('#badge-postits').style.display=remaining?'inline-block':'none';
+  const open=state.postits.filter(p=>!p.done);
+  const today=$('#today-board');
+  if(open.length){
+    today.hidden=false;
+    today.innerHTML=`<div class="cork-head"><h2>Aujourd'hui</h2><p>${open.length} post-it${open.length>1?'s':''} à faire</p><button class="see-board" type="button" data-goto="postits">Voir le tableau</button></div>
+    <div class="today-grid">${open.map(p=>`<button type="button" class="today-note" data-goto="postits" style="background:${p.color}" aria-label="Post-it du jour : ${esc(p.title)}. Ouvrir le tableau des post-its"><span class="hand">${esc(p.title)}</span>${p.time?`<span class="badge">${p.time.replace(':','h')}</span>`:''}</button>`).join('')}</div>`;
+  }else{today.hidden=true;today.innerHTML='';}
+  $('#board').innerHTML=state.postits.length?state.postits.map(postitHTML).join(''):'<p class="empty">Aucun post-it. Dictez : « ranger ma chambre, ensuite chercher les enfants à 14 heures ».</p>';
+  const remaining=open.length;
+  $('#badge-postits').textContent=remaining||'';$('#badge-postits').hidden=!remaining;
+  $('#badge-trier').textContent=state.inbox.length||'';$('#badge-trier').hidden=!state.inbox.length;
   $('#lists').innerHTML=state.lists.length?state.lists.map(l=>{
     const left=l.items.filter(i=>!i.done).length;
-    const pct=l.items.length?Math.round((l.items.length-left)/l.items.length*100):0;
-    return `<section class="card"><h3>${esc(l.name)}</h3><div class="progress"><i style="width:${pct}%"></i></div><p class="muted">${left?`Plus que ${left} à prendre`:'Tout est pris ✓'}</p>
+    return `<section class="card list-card"><h3>${esc(l.name)}</h3><p class="muted">${left?`Plus que ${left} à prendre`:'Tout est pris ✓'}</p>
     ${l.items.map(i=>`<label class="item ${i.done?'done':''}"><input type="checkbox" data-act="toggle-item" data-list="${l.id}" data-id="${i.id}" ${i.done?'checked':''}><span>${esc(i.text)}</span>${i.done?'<em class="fait">Fait</em>':''}</label>`).join('')}
-    <div class="row"><input placeholder="Ajouter…" data-add-item="${l.id}"><button class="ghost" data-act="del-list" data-id="${l.id}">Supprimer la liste</button></div></section>`;
-  }).join(''):'<p class="empty">Aucune liste. Dicte tes courses en vrac, une ligne par produit.</p>';
-  $('#events').innerHTML=state.events.length?[...state.events].sort((a,b)=>(a.day+(a.time||'')).localeCompare(b.day+(b.time||''))).map(e=>
-    `<section class="card event"><div class="when"><b>${e.time?e.time.replace(':','h'):'—'}</b><small>${esc(dayLabel(e.day))}</small></div><div class="what"><strong>${esc(e.title)}</strong><span class="muted">${esc(dayLabel(e.day))}${e.time?' à '+e.time.replace(':','h'):''}</span></div><button class="ghost" data-act="del-event" data-id="${e.id}" aria-label="Supprimer">✕</button></section>`).join('')
-    :'<p class="empty">Aucun rendez-vous. Dicte un rendez-vous avec son jour et son heure, il se rangera ici.</p>';
-  $('#trees').innerHTML=state.trees.length?state.trees.map(t=>`<section class="card"><h3>${esc(t.title)}</h3><p class="muted">${t.mode==='comparer'?'Comparer les possibilités face à face, puis retenir la meilleure.':'Faire évoluer : possibilités, chemin, idée finale.'}</p>${t.best?`<p class="best-banner">${t.mode==='comparer'?'La meilleure':'Idée finale'} : ${esc((t.branches.find(b=>b.id===t.best)||{}).title||'')}</p>`:''}
-    ${t.branches.map(b=>`<div class="branch"><strong>${esc(b.title)}</strong>
+    <div class="add-inline"><input placeholder="Ajouter…" data-add-item="${l.id}" aria-label="Ajouter un article"><button class="ghost-btn" data-act="del-list" data-id="${l.id}">Supprimer la liste</button></div></section>`;
+  }).join(''):'<p class="empty" style="margin-top:1rem">Aucune liste. Dictez vos courses en vrac.</p>';
+  $('#events').innerHTML=state.events.length?[...state.events].sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time)).map(e=>{
+    const d=e.day==='today'?new Date():e.day==='tomorrow'?new Date(Date.now()+864e5):new Date(e.day+'T12:00');
+    return `<section class="card event-card"><div class="date-chip"><b>${d.getDate()}</b><span>${d.toLocaleDateString('fr-FR',{month:'short'})}</span></div><div class="grow"><strong>${esc(e.title)}</strong><div class="muted" style="text-transform:capitalize">${esc(dayLabel(e.day))}${e.time?' · '+e.time.replace(':','h'):''}</div></div><button class="icon-btn" data-act="del-event" data-id="${e.id}" aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></section>`;
+  }).join('')
+    :'<p class="empty" style="margin-top:1rem">Aucun rendez-vous. Dictez : « rendez-vous chez le dentiste mardi prochain à 14h30 ».</p>';
+  $('#trees').innerHTML=state.trees.length?state.trees.map(t=>`<section class="card tree-card"><h3>${esc(t.title)}</h3><p class="muted">${t.mode==='comparer'?'Comparer les possibilités face à face, puis retenir la meilleure.':'Faire évoluer : possibilités, chemin, idée finale.'}</p>${t.best?`<p class="best-line">${t.mode==='comparer'?'La meilleure':'Idée finale'} : ${esc((t.branches.find(b=>b.id===t.best)||{}).title||'')}</p>`:''}
+    ${t.branches.map(b=>`<div class="branch ${t.best===b.id?'best':''}"><strong>${esc(b.title)}</strong>
       <div class="grid">
       ${['cost','delay','pros','risks'].map((k,i)=>`<label>${['Coût','Délai','Avantage','Risque'][i]}<input data-branch="${t.id}|${b.id}|${k}" value="${esc(b[k]||'')}" placeholder="—"></label>`).join('')}
-      </div><button class="ghost" data-act="best-branch" data-id="${t.id}|${b.id}">${t.mode==='comparer'?'La meilleure':'Idée finale'}</button> <button class="ghost" data-act="del-branch" data-id="${t.id}|${b.id}">Retirer</button></div>`).join('')}
+      </div><div class="actions"><button class="ghost-btn" data-act="best-branch" data-id="${t.id}|${b.id}">${t.mode==='comparer'?'La meilleure':'Idée finale'}</button><button class="ghost-btn" data-act="del-branch" data-id="${t.id}|${b.id}">Retirer</button></div></div>`).join('')}
     ${t.branches.length>1?`<h4>Versions comparées</h4><table><tr><th></th>${t.branches.map(b=>`<th>${esc(b.title)}</th>`).join('')}</tr>
       ${[['cost','Coût'],['delay','Délai'],['pros','Avantage'],['risks','Risque']].map(([k,l])=>`<tr><th>${l}</th>${t.branches.map(b=>`<td>${esc(b[k]||'—')}</td>`).join('')}</tr>`).join('')}</table>`:''}
-    <div class="row"><input placeholder="Nouvelle possibilité" data-add-branch="${t.id}"><button class="ghost" data-act="del-tree" data-id="${t.id}">Supprimer l’arbre</button></div></section>`).join('')
-    :'<p class="empty">Aucune idée pour le moment. Écrivez votre idée de départ ci-dessus.</p>';
-  $('#inbox').innerHTML=state.inbox.length?state.inbox.map(x=>`<section class="card row between"><span>${esc(x.text)}</span><span class="row"><button class="ghost" data-act="inbox-postit" data-id="${x.id}">Post-it</button><button class="ghost" data-act="del-inbox" data-id="${x.id}">✕</button></span></section>`).join('')
-    :'<p class="empty">Rien à trier. Tout est rangé ✓</p>';
-  $('#sound-btn').textContent=state.sound?'Son papier : oui':'Son papier : non';
+    <div class="add-inline"><input placeholder="Nouvelle possibilité" data-add-branch="${t.id}" aria-label="Nouvelle possibilité"><button class="ghost-btn" data-act="del-tree" data-id="${t.id}">Supprimer l’arbre</button></div></section>`).join('')
+    :'<p class="empty" style="margin-top:1rem">Aucune idée pour le moment. Écrivez votre idée de départ ci-dessus.</p>';
+  $('#inbox').innerHTML=state.inbox.length?state.inbox.map(x=>`<section class="card event-card"><span class="grow">${esc(x.text)}</span><button class="ghost-btn" data-act="inbox-postit" data-id="${x.id}">Post-it</button><button class="icon-btn" data-act="del-inbox" data-id="${x.id}" aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></section>`).join('')
+    :'<p class="empty" style="margin-top:1rem">Rien à trier. Tout est rangé ✓</p>';
+  $('#sound-btn').innerHTML=(state.sound
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Bruit de papier : oui'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>Bruit de papier : non');
 }
 
 /* ---------- Aperçu J'ai compris ---------- */
 let proposals=[];
-const TYPE_LABEL={postit:'📌 Post-it',list:'🛒 Liste',event:'📅 Rendez-vous',tree:'🌳 Arbre d’idées',inbox:'❓ À trier'};
+const TYPE_LABEL={postit:'Post-it',list:'Liste',event:'Rendez-vous',tree:'Arbre d’idées',inbox:'À trier'};
 function showProposals(list){
   proposals=list;
-  $('#proposals').innerHTML=list.length?`<h3 class="understood">J’ai compris</h3><p class="muted">Vérifie, corrige si besoin, puis je range.</p>`+list.map((p,i)=>`<section class="card proposal">
-    <div class="type">${TYPE_LABEL[p.type]}</div>
+  $('#proposals').innerHTML=list.length?`<h2 class="proposals-head">J'ai compris :</h2><p class="proposals-sub">Corrige ce qu'il faut, puis confirme. Rien n'est rangé avant ton tap.</p>`+list.map((p,i)=>`<section class="card proposal ${p.type}">
+    <span class="type">${TYPE_LABEL[p.type]}</span>
     ${p.type==='list'?`<input data-prop="${i}|name" value="${esc(p.name)}"><textarea data-prop="${i}|items" rows="${p.items.length}">${esc(p.items.join('\n'))}</textarea>`
       :`<input data-prop="${i}|title" value="${esc(p.title||p.text||'')}">`}
     ${(p.type==='postit'||p.type==='event')?`<div class="row"><select data-prop="${i}|day">
@@ -135,9 +146,9 @@ function showProposals(list){
       <option value="tomorrow" ${p.day==='tomorrow'?'selected':''}>Demain</option>
       ${p.day&&p.day!=='today'&&p.day!=='tomorrow'?`<option value="${p.day}" selected>${dayLabel(p.day)}</option>`:''}</select>
       <input type="time" data-prop="${i}|time" value="${p.time||''}"></div>`:''}
-    <button class="ghost" data-act="drop-prop" data-id="${i}">Retirer</button></section>`).join('')
-    +`<div class="confirm-row"><button class="primary" data-act="confirm">C’est bon, range tout</button><button class="ghost" data-act="cancel-props">Annuler</button></div>`
-    :'<p class="empty">Je n’ai rien compris, réessayez autrement.</p>';
+    <button class="ghost-btn" style="margin-top:.6rem" data-act="drop-prop" data-id="${i}">Retirer</button></section>`).join('')
+    +`<div class="confirm-row"><button class="confirm" data-act="confirm">C'est bon, range tout</button><button class="cancel" data-act="cancel-props">Annuler</button></div>`
+    :'<p class="empty" style="margin-top:1rem">Je n’ai rien compris, réessayez autrement.</p>';
   $('#proposals').scrollIntoView({behavior:'smooth'});
 }
 function readProposals(){
@@ -155,7 +166,7 @@ function confirmProposals(){
     if(p.type==='tree')state.trees.push({id:uid(),title:p.title,mode:p.mode||'evoluer',branches:[],best:null});
     if(p.type==='inbox')state.inbox.push({id:uid(),text:p.text||p.title});
   }
-  proposals=[];$('#proposals').innerHTML=`<p class="ok">Rangé : ${Object.entries(counts).map(([k,v])=>v+' '+TYPE_LABEL[k].slice(2).toLowerCase()+(v>1?'s':'')).join(', ')} ✓</p>`;
+  proposals=[];$('#dictation').value='';syncUnderstand();$('#proposals').innerHTML=`<p class="saved">Rangé : ${Object.entries(counts).map(([k,v])=>v+' '+TYPE_LABEL[k].toLowerCase()+(v>1?'s':'')).join(', ')} ✓</p>`;
   save();render();paperSound(true);
 }
 
@@ -201,19 +212,26 @@ function addPostitsDirect(text){
 }
 
 /* ---------- Dictée ---------- */
+function micFail(msg){const e=$('#mic-error');e.textContent=msg;e.hidden=false;}
 function dictate(target){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){alert('La dictée vocale n’est pas disponible dans ce navigateur. Utilisez le micro du clavier.');target.focus();return;}
+  if(!SR){micFail('La dictée vocale n’est pas disponible dans ce navigateur. Écris ou dicte avec le micro de ton clavier.');target.focus();return;}
+  $('#mic-error').hidden=true;
   const r=new SR();r.lang='fr-FR';r.interimResults=true;
-  const micBtn=$('#mic');micBtn.classList.add('listening');
-  r.onend=()=>micBtn.classList.remove('listening');
-  r.onresult=e=>{target.value=[...e.results].map(x=>x[0].transcript).join(' ');};
-  r.onerror=()=>{micBtn.classList.remove('listening');alert('Dictée interrompue. Réessayez ou utilisez le micro du clavier.');};
-  r.start();
+  const btn=$('#mic');
+  r.onstart=()=>{btn.classList.add('listening');$('#mic-title').textContent='Je t’écoute… parle librement';$('#mic-sub').textContent='Touche à nouveau pour arrêter, puis lance le tri.';};
+  r.onend=()=>{btn.classList.remove('listening');$('#mic-title').textContent='Touche le micro et dicte';$('#mic-sub').textContent='Ou écris / dicte avec le micro de ton clavier ci-dessous.';syncUnderstand();};
+  r.onresult=e=>{target.value=[...e.results].map(x=>x[0].transcript).join(' ');syncUnderstand();};
+  r.onerror=()=>micFail('Dictée interrompue. Réessaie ou utilise le micro du clavier.');
+  try{r.start();}catch(e){micFail('Impossible de démarrer le micro. Écris ou dicte avec le clavier.');}
 }
+function syncUnderstand(){$('#understand').disabled=!$('#dictation').value.trim();}
+function goTo(tab){$$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));window.scrollTo({top:0});}
 function init(){
-  $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===t));
-    $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+t.dataset.tab));});
+  $$('.tab').forEach(t=>t.onclick=()=>goTo(t.dataset.tab));
+  document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)goTo(g.dataset.goto);});
+  $('#dictation').addEventListener('input',syncUnderstand);
   $('#understand').onclick=()=>{const v=$('#dictation').value.trim();if(v)showProposals(classify(v));};
   $('#mic').onclick=()=>dictate($('#dictation'));
   $('#mic-postit').onclick=()=>dictate($('#postit-input'));

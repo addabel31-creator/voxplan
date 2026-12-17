@@ -3,106 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d1712">
-<title>Voxplan — Dicte en vrac, je range tout seul</title>
+<meta name="theme-color" content="#16233a">
+<title>Voxplan — deuxième cerveau vocal</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm7-3a7 7 0 0 1-6 6.92V21h-2v-2.08A7 7 0 0 1 5 12H3a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12h-2Z" transform="scale(.92)"/></svg></span>
-  <div><strong>Voxplan</strong><small>deuxième cerveau vocal</small></div></div>
-  <button id="sound-btn" class="sound" type="button" aria-label="Son papier"></button>
-</header>
-
 <main>
-  <!-- DICTER -->
+  <!-- ------------------------------ Dicter ------------------------------ -->
   <section id="panel-dicter" class="panel active">
-    <h1>Dicte en vrac,<br><span>je range tout seul.</span></h1>
-    <p class="lead">Courses, rendez-vous, choses à faire, idées : dis tout d’un coup, je trie et je te montre avant de ranger.</p>
+    <h1 class="hero">Dicte en vrac,<br>je range tout seul.</h1>
+    <p class="intro">Courses, rendez-vous, tâches, idées : parle comme tu parles, sans mot magique. Je découpe, je te montre, tu confirmes d'un tap. Un post-it, c'est pour aujourd'hui seulement ; un autre jour, ça part dans l'agenda.</p>
+
+    <section id="today-board" class="cork" aria-label="Aujourd'hui, tes post-its du jour" hidden></section>
+
     <div class="mic-card">
-      <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <button id="mic" class="mic-btn" type="button" aria-label="Dicter">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      <div class="mic-row">
+        <button id="mic" class="mic-btn" type="button" aria-label="Dicter au micro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </button>
+        <div>
+          <p class="mic-title" id="mic-title">Touche le micro et dicte</p>
+          <p class="mic-sub" id="mic-sub">Ou écris / dicte avec le micro de ton clavier ci-dessous.</p>
+        </div>
+      </div>
+      <label class="dictee-label" for="dictation">Ta dictée</label>
+      <textarea id="dictation" rows="4" placeholder="Ex. : je veux du lait, du pain, des fraises… et aller chez le coiffeur"></textarea>
+      <p id="mic-error" class="mic-error" role="alert" hidden></p>
+      <button id="understand" class="understand" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>
+        <span>Comprendre et trier</span>
       </button>
-      <p class="mic-label">Touche le micro et dicte</p>
-      <p class="mic-sub">parle naturellement, sans te soucier de l’ordre</p>
     </div>
-    <label class="field-label" for="dictation">Ta dictée</label>
-    <textarea id="dictation" rows="4" placeholder="… ou écris ici, en vrac"></textarea>
-    <button id="understand" class="primary big" type="button">Comprendre et trier</button>
     <div id="proposals"></div>
   </section>
 
-  <!-- AGENDA -->
+  <!-- ------------------------------ Agenda ------------------------------ -->
   <section id="panel-agenda" class="panel">
-    <h1 class="screen">Agenda</h1>
-    <p class="lead">Demain, plus tard, et les rendez-vous que tu annonces comme tels.</p>
+    <h1 class="page-title">Agenda</h1>
+    <p class="intro">Tout ce qui n'est pas pour aujourd'hui, et les vrais rendez-vous même aujourd'hui, dans l'ordre.</p>
     <div id="events"></div>
   </section>
 
-  <!-- LISTES -->
+  <!-- ------------------------------ Listes ------------------------------ -->
   <section id="panel-listes" class="panel">
-    <h1 class="screen">Listes</h1>
-    <p class="lead">Au magasin, une main sur le caddie : touche, c’est rayé.</p>
-    <button id="new-list" class="primary" type="button">+ Nouvelle liste</button>
+    <h1 class="page-title">Listes</h1>
+    <p class="intro">Au magasin, appuie sur l'article dès qu'il est dans le caddie : il se raye tout de suite, pour ne pas le reprendre deux fois. Réappuie dessus pour le dérayer.</p>
+    <button id="new-list" class="pill-btn ink" type="button">+ Nouvelle liste</button>
     <div id="lists"></div>
   </section>
 
-  <!-- POST-ITS -->
+  <!-- ----------------------------- Post-its ----------------------------- -->
   <section id="panel-postits" class="panel">
-    <h1 class="screen">Post-its</h1>
-    <p class="lead">Pense-bête du jour : valables aujourd’hui seulement, ils s’effacent le soir. Pour demain, ça part dans l’agenda.</p>
-    <div class="row add-row">
-      <input id="postit-input" placeholder="Un ou plusieurs post-its…">
-      <button id="mic-postit" class="icon-btn" type="button" aria-label="Dicter un post-it"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
-      <button id="add-postit" class="primary" type="button">Coller</button>
+    <h1 class="page-title">Post-its du jour</h1>
+    <p class="intro">Que pour aujourd'hui : ce soir, les post-its s'effacent. Dicte ta liste en une fois, avec « ensuite » ou « puis » entre chaque chose : un post-it par tâche du jour, avec son heure dessus. Pour demain ou plus tard, dicte-le aussi : ça partira dans l'agenda, pas sur le tableau.</p>
+    <div class="add-row">
+      <input id="postit-input" placeholder="Un ou plusieurs post-its…" aria-label="Nouveau post-it">
+      <button id="mic-postit" class="round-btn" type="button" aria-label="Dicter un post-it">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <button id="add-postit" class="pill-btn coral" type="button">Coller</button>
     </div>
-    <p id="postit-msg" class="ok"></p>
-    <div id="board" class="board"></div>
+    <p id="postit-msg" class="ok" role="status"></p>
+    <div id="board" class="cork board"></div>
+    <button id="sound-btn" class="sound-btn" type="button"></button>
   </section>
 
-  <!-- ARBRE -->
+  <!-- ------------------------------- Arbre ------------------------------ -->
   <section id="panel-arbre" class="panel">
-    <h1 class="screen">Exprimez vos idées</h1>
+    <h1 class="page-title">Arbre d'idées</h1>
+    <p class="intro">Exprimez vos idées, faites-les évoluer, puis comparez pour garder la meilleure.</p>
     <div class="paths">
-      <section class="path-card evolve"><h3>Faire évoluer une idée</h3>
-        <div class="flow"><span>Mon idée</span><b>→</b><span>Possibilités</span><b>→</b><span>Idée finale</span></div>
-        <p>Si je fais ça, ça donne ça. J’écarte ce qui ne marche pas, je continue le chemin qui marche, jusqu’à l’idée finale.</p></section>
-      <section class="path-card compare"><h3>Comparer</h3>
-        <div class="flow"><span>Option 1</span><b>contre</b><span>Option 2</span><b>contre</b><span>Option 3</span></div>
-        <p>Plusieurs possibilités ou points de vue face à face, puis je retiens la meilleure.</p></section>
+      <section class="card path-card">
+        <h3><span class="path-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg></span>Faire évoluer une idée</h3>
+        <p>Mon idée → plusieurs possibilités → je continue le chemin qui marche → mon idée finale.</p>
+      </section>
+      <section class="card path-card">
+        <h3><span class="path-ico violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Comparer</h3>
+        <p>Option 1 · Option 2 · Option 3 … face à face, puis je retiens la meilleure.</p>
+      </section>
     </div>
-    <div class="row add-row">
-      <input id="tree-input" placeholder="Votre idée de départ">
+    <div class="add-row">
+      <input id="tree-input" placeholder="Votre idée de départ" aria-label="Votre idée de départ">
       <select id="tree-mode" aria-label="Chemin"><option value="evoluer">Faire évoluer</option><option value="comparer">Comparer</option></select>
-      <button id="new-tree" class="primary" type="button">Créer</button>
+      <button id="new-tree" class="pill-btn green" type="button">Créer</button>
     </div>
     <div id="trees"></div>
   </section>
 
-  <!-- À TRIER -->
+  <!-- ----------------------------- À trier ------------------------------ -->
   <section id="panel-trier" class="panel">
-    <h1 class="screen">À trier</h1>
-    <p class="lead">Ce que je n’ai pas su ranger tout seul. Un toucher, et c’est classé.</p>
+    <h1 class="page-title">À trier</h1>
+    <p class="intro">Ce que le tri n'a pas su ranger tout seul. Un tap et ça part au bon endroit.</p>
     <div id="inbox"></div>
   </section>
-
-  <footer><p>Hors ligne après la première ouverture · tes données restent dans ce téléphone.</p></footer>
 </main>
 
-<nav class="tabs" role="tablist" aria-label="Voxplan">
-  <button class="tab active" data-tab="dicter"><span class="picto p-orange"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></span><span>Dicter</span></button>
-  <button class="tab" data-tab="agenda"><span class="picto p-blue"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V10h14v10ZM5 8V6h14v2H5Z"/></svg></span><span>Agenda</span></button>
-  <button class="tab" data-tab="listes"><span class="picto p-green"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.2 14h9.5a2 2 0 0 0 1.9-1.4L21 6H5.2L4.3 3H1v2h2l3.6 7.6L5.4 15A2 2 0 0 0 7.2 17H19v-2H7.2v-1Z"/></svg></span><span>Listes</span></button>
-  <button class="tab" data-tab="postits"><span class="picto p-yellow"><svg viewBox="0 0 24 24"><path d="M16 3a1 1 0 0 1 1 1v1.6l2.7 2.7a1 1 0 0 1-.7 1.7h-2.4v3.9l2.1 2.1a1 1 0 0 1-.7 1.7h-4.2v3.3a1 1 0 1 1-2 0V18H7a1 1 0 0 1-.7-1.7l2.1-2.1V10H6a1 1 0 0 1-.7-1.7L8 5.6V4a1 1 0 0 1 1-1h7Z" transform="rotate(20 12 12)"/></svg></span><span>Post-its</span><span id="badge-postits" class="count"></span></button>
-  <button class="tab" data-tab="arbre"><span class="picto p-teal"><svg viewBox="0 0 24 24"><path d="M12 2 7 8h3l-4 6h5v6h2v-6h5l-4-6h3l-5-6Z"/></svg></span><span>Arbre</span></button>
-  <button class="tab" data-tab="trier"><span class="picto p-purple"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2ZM9 20a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1Z"/></svg></span><span>À trier</span></button>
+<nav class="tabs" aria-label="Sections de Voxplan">
+  <button class="tab active" data-tab="dicter" type="button" style="--c:#e4572e;--lc:#c7431f">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></span><span class="tab-label">Dicter</span>
+  </button>
+  <button class="tab" data-tab="agenda" type="button" style="--c:#0e7c7b;--lc:#0a5f5e">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg></span><span class="tab-label">Agenda</span>
+  </button>
+  <button class="tab" data-tab="listes" type="button" style="--c:#2f5aa8;--lc:#2f5aa8">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></span><span class="tab-label">Listes</span>
+  </button>
+  <button class="tab" data-tab="postits" type="button" style="--c:#f2b705;--lc:#9a7400">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg><span id="badge-postits" class="count" hidden></span></span><span class="tab-label">Post-its</span>
+  </button>
+  <button class="tab" data-tab="arbre" type="button" style="--c:#4c8a3f;--lc:#3c6e32">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg></span><span class="tab-label">Arbre</span>
+  </button>
+  <button class="tab" data-tab="trier" type="button" style="--c:#7a4fa3;--lc:#7a4fa3">
+    <span class="picto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span id="badge-trier" class="count" hidden></span></span><span class="tab-label">À trier</span>
+  </button>
 </nav>
 <script src="app.js"></script>
 </body>
