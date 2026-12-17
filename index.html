@@ -144,6 +144,26 @@ nav button[data-v=arbre].on{color:#7048e8}nav button[data-v=trier].on{color:#d63
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:104px;background:#16233f;color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.3);max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .son-btn{background:#fff;border:1.5px solid #e7ddc9;border-radius:999px;font-size:12px;font-weight:800;color:#5c5546;padding:8px 13px}
+
+html,body{overflow-x:hidden;max-width:100%}
+.depart{background:linear-gradient(150deg,#2f9e44,#087f5b);color:#fff;border-radius:16px;padding:14px 16px;margin:4px 0 12px;box-shadow:0 8px 20px rgba(8,127,91,.28)}
+.depart small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;opacity:.85}
+.depart b{display:block;font-size:17px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.branche .si{font-size:12px;font-weight:800;color:#5f3dc4;text-transform:uppercase;letter-spacing:.05em}
+.branche .donne{margin-top:6px;background:#fff;border:1.5px dashed #b197fc;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.branche .donne small{display:block;font-size:11px;font-weight:800;color:#087f5b;text-transform:uppercase;letter-spacing:.05em}
+.enfants{margin:10px 0 2px 8px;border-left:3px solid #d0bfff;padding-left:14px;display:grid;gap:10px}
+.continuer{margin-top:9px;background:#ede7ff;border-radius:12px;padding:10px;display:grid;gap:8px}
+.continuer input{width:100%;box-sizing:border-box;border:1.5px solid #d0bfff;border-radius:10px;padding:10px;font:inherit;font-size:14px;min-width:0}
+.chemins{margin-top:12px;background:#f8f5ff;border:1.5px solid #e5dbff;border-radius:14px;padding:11px 12px}
+.chemins b{font-size:12px;color:#5f3dc4;text-transform:uppercase;letter-spacing:.06em}
+.chemin{margin-top:7px;font-size:13.5px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.chemin .fl{color:#9775fa;font-weight:900}
+.final-box .chemin-final{margin-top:8px;font-size:13.5px;font-weight:700;color:#087f5b;line-height:1.5;overflow-wrap:anywhere}
+.vs{grid-template-columns:minmax(0,1fr)}
+.option{min-width:0;overflow-wrap:anywhere}
+.option .resume{font-size:13.5px;font-weight:600;color:#5c574a;background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.ajout input,.ajout select{min-width:0}
 </style>
 </head>
 <body>
@@ -343,13 +363,22 @@ function ajouterIdee(etat,mode,titre){
   var idee={id:uid(),mode:mode,titre:cap(titre),branches:[],final:null,options:[],gagnante:null};
   etat.idees.unshift(idee);return idee;
 }
-function ajouterBranche(idee,texte,categorie){
-  var b={id:uid(),texte:cap(texte),categorie:categorie||'possibilité',etat:'ouverte'};
+function ajouterBranche(idee,texte,categorie,parentId,resultat){
+  var b={id:uid(),texte:cap(texte),categorie:categorie||'possibilité',etat:'ouverte',parentId:parentId||null,resultat:resultat?cap(resultat):''};
   idee.branches.push(b);return b;
 }
-function definirFinale(idee,texte){idee.final=cap(texte);return idee.final}
-function ajouterOption(idee,titre){
-  var o={id:uid(),titre:cap(titre),points:[]};
+function cheminBranche(idee,b){
+  var chaine=[],cur=b,garde=0;
+  while(cur&&garde++<30){chaine.unshift(cur);cur=cur.parentId?idee.branches.find(function(x){return x.id===cur.parentId}):null}
+  return chaine;
+}
+function definirFinale(idee,texte,branche){
+  idee.final=cap(texte);
+  idee.finalChemin=branche?cheminBranche(idee,branche).map(function(x){return x.texte}):[];
+  return idee.final;
+}
+function ajouterOption(idee,titre,resume){
+  var o={id:uid(),titre:cap(titre),resume:resume?cap(resume):'',points:[]};
   idee.options.push(o);return o;
 }
 function marquerMeilleure(idee,optionId){idee.gagnante=optionId;return optionId}
@@ -616,39 +645,75 @@ function renderIdees(){
   if(!etat.idees.length){
     $('ideesZone').innerHTML='<div class="vide">Aucune idée pour l’instant.<br>Choisis un chemin ci-dessus, écris ton idée, puis développe-la pas à pas.</div>';return;
   }
+  function enfantsDe(idee,parentId){return idee.branches.filter(function(b){return (b.parentId||null)===(parentId||null)})}
+  function brancheHTML(idee,b){
+    var enfants=enfantsDe(idee,b.id);
+    var h='<div class="branche '+(b.etat==='ecartee'?'ecartee':b.etat==='retenue'?'retenue':'')+'">'
+      +'<span class="si">Si je fais ça</span><p><span class="cat">'+esc(b.categorie)+'</span>'+esc(b.texte)+'</p>'
+      +(b.resultat?'<div class="donne"><small>Ça donne ça</small>'+esc(b.resultat)+'</div>':'')
+      +'<div class="mini" style="margin-top:9px">'
+      +(b.etat==='ecartee'
+        ?'<button class="vert-b" data-br-reprendre="'+idee.id+':'+b.id+'">Reprendre</button>'
+        :'<button class="vert-b" data-br-retenir="'+idee.id+':'+b.id+'">Retenir</button><button class="rouge-b" data-br-ecarter="'+idee.id+':'+b.id+'">Écarter</button>')
+      +'<button data-br-continuer="'+idee.id+':'+b.id+'">Continuer cette branche</button>'
+      +'<button class="or-b" data-br-finale="'+idee.id+':'+b.id+'">En faire l’idée finale</button>'
+      +'<button data-br-del="'+idee.id+':'+b.id+'">Supprimer</button></div>'
+      +'<div class="continuer" data-cont-zone="'+idee.id+':'+b.id+'" hidden>'
+      +'<input data-cont-action="'+idee.id+':'+b.id+'" placeholder="Si je fais ça… (la suite)">'
+      +'<input data-cont-resultat="'+idee.id+':'+b.id+'" placeholder="Ça donne ça… (le résultat)">'
+      +'<button data-cont-add="'+idee.id+':'+b.id+'">Ajouter à cette branche</button></div>';
+    if(enfants.length)h+='<div class="enfants">'+enfants.map(function(e){return brancheHTML(idee,e)}).join('')+'</div>';
+    return h+'</div>';
+  }
+  function cheminsHTML(idee){
+    var feuilles=idee.branches.filter(function(b){
+      return b.etat!=='ecartee'&&!enfantsDe(idee,b.id).some(function(e){return e.etat!=='ecartee'});
+    });
+    if(!feuilles.length)return '';
+    return '<div class="chemins"><b>Chemins possibles</b>'+feuilles.map(function(f){
+      var chaine=cheminBranche(idee,f).map(function(x){return esc(x.texte)});
+      return '<div class="chemin">'+esc(idee.titre)+' <span class="fl">→</span> '+chaine.join(' <span class="fl">→</span> ')+'</div>';
+    }).join('')+'</div>';
+  }
   $('ideesZone').innerHTML=etat.idees.map(function(idee){
-    var html='<div class="idee"><div class="idee-tete"><h3>'+esc(idee.titre)+'</h3>'
+    idee.branches=idee.branches||[];idee.options=idee.options||[];
+    var html='<div class="idee"><div class="idee-tete">'
       +'<span class="tag '+(idee.mode==='evoluer'?'evol':'comp')+'">'+(idee.mode==='evoluer'?'Évoluer':'Comparer')+'</span>'
-      +'<button class="xbtn" data-idee-del="'+idee.id+'" aria-label="Supprimer">✕</button></div>';
+      +'<span style="flex:1"></span>'
+      +'<button class="xbtn" data-idee-del="'+idee.id+'" aria-label="Supprimer">✕</button></div>'
+      +'<div class="depart"><small>'+(idee.mode==='evoluer'?'Idée de départ':'À comparer')+'</small><b>'+esc(idee.titre)+'</b></div>';
     if(idee.mode==='evoluer'){
-      if(idee.branches.length){
-        html+='<div class="branches">'+idee.branches.map(function(b){
-          return '<div class="branche '+(b.etat==='ecartee'?'ecartee':b.etat==='retenue'?'retenue':'')+'">'
-            +'<p><span class="cat">'+esc(b.categorie)+'</span>'+esc(b.texte)+'</p>'
-            +'<div class="mini"><button class="vert-b" data-br-retenir="'+idee.id+':'+b.id+'">Retenir</button>'
-            +'<button class="rouge-b" data-br-ecarter="'+idee.id+':'+b.id+'">Écarter</button>'
-            +'<button class="or-b" data-br-finale="'+idee.id+':'+b.id+'">En faire l’idée finale</button>'
-            +'<button data-br-del="'+idee.id+':'+b.id+'">Supprimer</button></div></div>';
-        }).join('')+'</div>';
-      }else html+='<p class="sub" style="margin:10px 0 0">Ajoute des possibilités : coût, délai, avantage, risque… Puis retiens, écarte, peaufine.</p>';
-      html+='<div class="ajout"><input data-br-input="'+idee.id+'" placeholder="Nouvelle possibilité…">'
-        +'<select data-br-cat="'+idee.id+'" style="background:#f1ead9;font-weight:800;font-size:13px;border-radius:14px;padding:0 10px">'
+      var racines=enfantsDe(idee,null);
+      if(racines.length)html+='<div class="branches">'+racines.map(function(b){return brancheHTML(idee,b)}).join('')+'</div>';
+      else html+='<p class="sub" style="margin:10px 0 0">Ajoute une première possibilité : si je fais ça, ça donne ça. Puis continue la branche, écarte ou reprends, jusqu’à l’idée finale.</p>';
+      html+='<div class="continuer"><input data-br-input="'+idee.id+'" placeholder="Si je fais ça… (nouvelle possibilité)">'
+        +'<input data-br-resultat="'+idee.id+'" placeholder="Ça donne ça… (le résultat)">'
+        +'<div style="display:flex;gap:8px"><select data-br-cat="'+idee.id+'" style="background:#f1ead9;font-weight:800;font-size:13px;border-radius:14px;padding:10px;min-width:0">'
         +['possibilité','coût','délai','avantage','risque'].map(function(c){return '<option>'+c+'</option>'}).join('')+'</select>'
-        +'<button data-br-add="'+idee.id+'">Ajouter</button></div>';
-      if(idee.final)html+='<div class="final-box"><b>Idée finale</b><p>'+esc(idee.final)+'</p></div>';
+        +'<button data-br-add="'+idee.id+'" style="flex:1">Ajouter la possibilité</button></div></div>';
+      html+=cheminsHTML(idee);
+      if(idee.final)html+='<div class="final-box"><b>Idée finale</b><p>'+esc(idee.final)+'</p>'
+        +(idee.finalChemin&&idee.finalChemin.length?'<div class="chemin-final">Chemin : '+esc(idee.titre)+' → '+idee.finalChemin.map(esc).join(' → ')+' → idée finale</div>':'')
+        +'</div>';
       else html+='<div class="ajout"><input data-final-input="'+idee.id+'" placeholder="Ou écris directement ton idée finale…"><button data-final-add="'+idee.id+'">Valider</button></div>';
     }else{
       if(idee.options.length){
         html+='<div class="vs">'+idee.options.map(function(o,i){
+          o.points=o.points||[];
           return (i?'<div class="contre">contre</div>':'')
             +'<div class="option'+(idee.gagnante===o.id?' gagnante':'')+'"><h4>'+esc(o.titre)+(idee.gagnante===o.id?' <span class="tag final">La meilleure</span>':'')+'</h4>'
+            +(o.resume?'<p class="resume">'+esc(o.resume)+'</p>':'')
             +(o.points.length?'<ul>'+o.points.map(function(p){return '<li>• '+esc(p)+'</li>'}).join('')+'</ul>':'')
             +'<div class="ajout" style="margin:0 0 9px"><input data-point-input="'+idee.id+':'+o.id+'" placeholder="Un point pour ou contre…"><button data-point-add="'+idee.id+':'+o.id+'">+</button></div>'
             +'<div class="mini"><button class="or-b" data-opt-best="'+idee.id+':'+o.id+'">La meilleure</button>'
             +'<button data-opt-del="'+idee.id+':'+o.id+'">Supprimer</button></div></div>';
         }).join('')+'</div>';
-      }else html+='<p class="sub" style="margin:10px 0 0">Ajoute au moins deux options, mets leurs points face à face, puis désigne la meilleure.</p>';
-      html+='<div class="ajout"><input data-opt-input="'+idee.id+'" placeholder="Nouvelle option…"><button data-opt-add="'+idee.id+'">Ajouter</button></div>';
+        var g=idee.options.find(function(o){return o.id===idee.gagnante});
+        if(g)html+='<div class="final-box"><b>La meilleure possibilité</b><p>'+esc(g.titre)+'</p>'+(g.resume?'<div class="chemin-final">'+esc(g.resume)+'</div>':'')+'</div>';
+      }else html+='<p class="sub" style="margin:10px 0 0">Ajoute au moins deux possibilités, mets-les face à face avec leur résumé, puis désigne la meilleure.</p>';
+      html+='<div class="continuer"><input data-opt-input="'+idee.id+'" placeholder="Nouvelle possibilité à comparer…">'
+        +'<input data-opt-resume="'+idee.id+'" placeholder="Son résumé en une phrase…">'
+        +'<button data-opt-add="'+idee.id+'">Ajouter la possibilité</button></div>';
     }
     return html+'</div>';
   }).join('');
@@ -657,15 +722,37 @@ function renderIdees(){
   document.querySelectorAll('[data-idee-del]').forEach(function(b){b.onclick=function(){etat.idees=etat.idees.filter(function(x){return x.id!==b.dataset.ideeDel});save();renderIdees()}});
   document.querySelectorAll('[data-br-add]').forEach(function(b){
     b.onclick=function(){
-      var inp=document.querySelector('[data-br-input="'+b.dataset.brAdd+'"]'),v=inp.value.trim();if(!v)return;
+      var inp=document.querySelector('[data-br-input="'+b.dataset.brAdd+'"]'),v=inp.value.trim();if(!v){toast('Écris d’abord : si je fais ça…');return}
+      var res=document.querySelector('[data-br-resultat="'+b.dataset.brAdd+'"]').value.trim();
       var cat=document.querySelector('[data-br-cat="'+b.dataset.brAdd+'"]').value;
-      ajouterBranche(trouve(b.dataset.brAdd),v,cat);save();renderIdees();
+      ajouterBranche(trouve(b.dataset.brAdd),v,cat,null,res);save();renderIdees();
+    };
+  });
+  document.querySelectorAll('[data-br-continuer]').forEach(function(b){
+    b.onclick=function(){
+      var z=document.querySelector('[data-cont-zone="'+b.dataset.brContinuer+'"]');
+      z.hidden=!z.hidden;if(!z.hidden)z.querySelector('input').focus();
+    };
+  });
+  document.querySelectorAll('[data-cont-add]').forEach(function(b){
+    b.onclick=function(){
+      var r=brancheDe(b.dataset.contAdd);
+      var v=document.querySelector('[data-cont-action="'+b.dataset.contAdd+'"]').value.trim();if(!v){toast('Écris la suite : si je fais ça…');return}
+      var res=document.querySelector('[data-cont-resultat="'+b.dataset.contAdd+'"]').value.trim();
+      ajouterBranche(r.idee,v,'possibilité',r.b.id,res);save();renderIdees();toast('Branche continuée.');
     };
   });
   document.querySelectorAll('[data-br-retenir]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brRetenir);r.b.etat='retenue';save();renderIdees()}});
   document.querySelectorAll('[data-br-ecarter]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brEcarter);r.b.etat='ecartee';save();renderIdees()}});
-  document.querySelectorAll('[data-br-finale]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brFinale);r.b.etat='retenue';definirFinale(r.idee,r.b.texte);save();renderIdees();toast('Idée finale retenue.') }});
-  document.querySelectorAll('[data-br-del]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brDel);r.idee.branches=r.idee.branches.filter(function(x){return x.id!==r.b.id});save();renderIdees()}});
+  document.querySelectorAll('[data-br-reprendre]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brReprendre);r.b.etat='ouverte';save();renderIdees()}});
+  document.querySelectorAll('[data-br-finale]').forEach(function(b){b.onclick=function(){var r=brancheDe(b.dataset.brFinale);r.b.etat='retenue';definirFinale(r.idee,r.b.resultat||r.b.texte,r.b);save();renderIdees();toast('Idée finale retenue, avec son chemin.') }});
+  document.querySelectorAll('[data-br-del]').forEach(function(b){
+    b.onclick=function(){
+      var r=brancheDe(b.dataset.brDel),aSupprimer={};
+      (function ramasse(id){aSupprimer[id]=1;r.idee.branches.filter(function(x){return x.parentId===id}).forEach(function(x){ramasse(x.id)})})(r.b.id);
+      r.idee.branches=r.idee.branches.filter(function(x){return !aSupprimer[x.id]});save();renderIdees();
+    };
+  });
   document.querySelectorAll('[data-final-add]').forEach(function(b){
     b.onclick=function(){
       var inp=document.querySelector('[data-final-input="'+b.dataset.finalAdd+'"]'),v=inp.value.trim();if(!v)return;
@@ -674,8 +761,9 @@ function renderIdees(){
   });
   document.querySelectorAll('[data-opt-add]').forEach(function(b){
     b.onclick=function(){
-      var inp=document.querySelector('[data-opt-input="'+b.dataset.optAdd+'"]'),v=inp.value.trim();if(!v)return;
-      ajouterOption(trouve(b.dataset.optAdd),v);save();renderIdees();
+      var inp=document.querySelector('[data-opt-input="'+b.dataset.optAdd+'"]'),v=inp.value.trim();if(!v){toast('Écris la possibilité à comparer.');return}
+      var res=document.querySelector('[data-opt-resume="'+b.dataset.optAdd+'"]').value.trim();
+      ajouterOption(trouve(b.dataset.optAdd),v,res);save();renderIdees();
     };
   });
   document.querySelectorAll('[data-point-add]').forEach(function(b){
